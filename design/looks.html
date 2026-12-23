@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Backtrack: three looks</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Overpass:wght@400;600;800;900&family=Saira:wdth,wght@75..125,300..700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}
+body{font:16px/1.5 system-ui,sans-serif}
+button{font:inherit;cursor:pointer;border:0}
+svg{display:block;width:100%;height:auto}
+.pick{position:sticky;top:0;z-index:9;display:flex;gap:4px;padding:8px;background:#fff;border-bottom:1px solid #ccc}
+.pick button{flex:1;padding:12px 8px;background:#eee;color:#222;font-weight:600;border-radius:6px}
+.pick button[aria-selected=true]{background:#222;color:#fff}
+:focus-visible{outline:3px solid #1a6cff;outline-offset:3px}
+.look{display:none;min-height:calc(100vh - 64px)}
+.look.on{display:block}
+.brand{font-size:22px}
+
+/* 1. Transit map */
+#a{--navy:#11284a;--go:#0c8a5b;--stop:#cf2338;--line:#1769c2;background:#e3eaf1;color:var(--navy);font-family:Overpass,sans-serif}
+#a .top{background:var(--navy);color:#fff;padding:14px clamp(16px,4vw,48px);display:flex;justify-content:space-between;align-items:center}
+#a .brand{font-weight:900;letter-spacing:-.02em}
+#a .you{font-weight:600}
+#a .main{display:grid;grid-template-columns:minmax(300px,410px) minmax(0,1fr)}
+#a .panel{background:#fff;padding:clamp(24px,3.4vw,48px)}
+#a .notice{display:inline-block;background:var(--stop);color:#fff;font-weight:800;padding:8px 12px 5px;border-radius:4px;margin-bottom:20px}
+#a h1{font-weight:900;font-size:clamp(36px,4.3vw,56px);line-height:1;letter-spacing:-.03em;text-wrap:balance}
+#a .panel p{margin:18px 0 24px;font-size:18px;max-width:34ch}
+#a .act{background:var(--line);color:#fff;font-weight:800;padding:16px 22px 12px;border-radius:4px;font-size:18px}
+#a .alt{background:none;color:var(--line);font-weight:800;padding:16px 14px 12px;text-decoration:underline;text-underline-offset:4px}
+#a .stops{list-style:none;padding:0;margin-top:32px;border-top:3px solid var(--navy)}
+#a .stops li{display:flex;justify-content:space-between;gap:12px;padding:12px 0 9px;border-bottom:1px solid #c6d1dd;font-weight:600}
+#a .ok{color:#08704a}#a .bad{color:var(--stop)}
+#a .map{padding:clamp(16px,3vw,40px);align-self:center}
+#a .map text{font:800 19px Overpass,sans-serif;fill:var(--navy)}
+#a .map .sm{font-weight:600;font-size:15px;fill:#465a75}
+#a .class{background:var(--navy);color:#fff;padding:clamp(24px,4vw,48px)}
+#a .class h2{font-weight:900;font-size:clamp(26px,3vw,38px);letter-spacing:-.02em;line-height:1.1}
+#a .class p{margin:6px 0 24px;color:#c5d3e6}
+#a .row{display:grid;grid-template-columns:170px 1fr;gap:16px;align-items:center;padding:10px 0;font-weight:600}
+#a .ppl{display:flex;flex-wrap:wrap;gap:5px}
+#a .ppl i{width:16px;height:16px;border-radius:50%;background:#ffc72e}
+#a .row.ok2 .ppl i{background:#5f7da6}
+
+/* 2. Power cut */
+#b{--bg:#123240;--deep:#0c2530;--wire:#4d7482;--hot:#ffb53c;--ink:#e6f0f1;background:var(--bg);color:var(--ink);font-family:Saira,sans-serif}
+#b .top{padding:20px clamp(16px,4vw,48px);display:flex;justify-content:space-between}
+#b .brand{font-weight:700;font-stretch:120%}
+#b .board{padding:0 clamp(12px,4vw,48px)}
+#b .board text{font:600 17px Saira,sans-serif;fill:var(--ink)}
+#b .board .dim{fill:#a9c0c7}
+#b .say{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(20px,5vw,72px);padding:clamp(20px,3vw,36px) clamp(16px,4vw,48px) 44px;align-items:end}
+#b h1{font-weight:300;font-stretch:110%;font-size:clamp(34px,5vw,64px);line-height:1.04;letter-spacing:-.02em;text-wrap:balance}
+#b .say p{font-size:18px;max-width:44ch;margin-bottom:20px}
+#b .act{background:var(--hot);color:#2a1a00;font-weight:700;padding:15px 24px;border-radius:999px;font-size:18px}
+#b .alt{background:none;color:var(--ink);font-weight:600;padding:15px 18px;text-decoration:underline;text-underline-offset:5px}
+#b .class{background:var(--deep);padding:clamp(24px,4vw,48px)}
+#b .class h2{font-weight:400;font-stretch:110%;font-size:clamp(26px,3vw,38px);line-height:1.15}
+#b .class p{color:#a9c0c7;margin:6px 0 26px}
+#b .bars{display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(10px,2vw,28px)}
+#b .cell{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-bottom:10px}
+#b .cell i{aspect-ratio:1;border-radius:50%;background:var(--hot)}
+#b .cell i.x{background:none;border:2px solid var(--wire)}
+#b .bars b{display:block;font-weight:600;line-height:1.2}
+
+/* 3. Block tower */
+#c{--sky:#bfe0ff;--ink:#1b2350;--red:#f2503b;--sun:#ffcb2f;--leaf:#33b06a;--blue:#3d6bff;background:var(--sky);color:var(--ink);font-family:"Baloo 2",sans-serif}
+#c .top{padding:18px clamp(16px,4vw,48px);display:flex;justify-content:space-between;font-weight:700}
+#c .brand{font-weight:800;font-size:28px;line-height:1}
+#c .main{background:linear-gradient(#33b06a,#33b06a) bottom/100% 36px no-repeat;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(16px,4vw,56px);padding:0 clamp(16px,4vw,48px);align-items:end}
+#c .main svg text{font:800 24px "Baloo 2",sans-serif}
+#c .say{padding-bottom:60px}
+#c h1{font-weight:800;font-size:clamp(40px,5.4vw,72px);line-height:.95;letter-spacing:-.02em;text-wrap:balance}
+#c .say p{font-size:20px;line-height:1.4;font-weight:500;margin:18px 0 24px;max-width:36ch}
+#c .act{background:var(--ink);color:#fff;font-weight:800;font-size:21px;padding:13px 26px;border-radius:14px;box-shadow:0 6px 0 #0b1130}
+#c .act:active{transform:translateY(5px);box-shadow:0 1px 0 #0b1130}
+#c .alt{background:none;color:var(--ink);font-weight:700;font-size:18px;padding:14px 16px;text-decoration:underline;text-underline-offset:4px}
+#c .class{background:#fff;padding:clamp(24px,4vw,48px)}
+#c .class h2{font-weight:800;font-size:clamp(28px,3.4vw,42px);line-height:1.05}
+#c .class p{font-weight:500;margin:4px 0 22px}
+#c .cols{display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(10px,3vw,40px);align-items:end}
+#c .stack{display:flex;flex-wrap:wrap-reverse;gap:4px;margin-bottom:8px;max-width:180px}
+#c .stack i{width:calc(25% - 3px);height:22px;border-radius:5px;background:var(--col)}
+#c .cols b{line-height:1.1;display:block;font-weight:700}
+
+@media(max-width:820px){
+ #c .main{background-size:0 0}
+ #a .main,#b .say,#c .main{grid-template-columns:minmax(0,1fr)}
+ #a .map,#c .main svg{order:-1}
+ #a .row{grid-template-columns:1fr;gap:6px}
+ #b .bars,#c .cols{grid-template-columns:1fr 1fr;row-gap:28px}
+ #a .map text{font-size:24px}#a .map .sm{font-size:20px}
+ #b .board text{font-size:23px}
+ #c .say{padding:8px 0 36px}
+ .act,.alt{min-height:48px}
+}
+</style>
+</head>
+<body>
+<div class="pick" role="tablist" aria-label="Choose a look">
+ <button role="tab" aria-selected="true" data-l="a">1 Transit map</button>
+ <button role="tab" aria-selected="false" data-l="b">2 Power cut</button>
+ <button role="tab" aria-selected="false" data-l="c">3 Block tower</button>
+</div>
+
+<main class="look on" id="a">
+ <div class="top"><span class="brand">Backtrack</span><span class="you">Calculus</span></div>
+ <div class="main">
+  <section class="panel">
+   <h1>Slope is held up at Fractions.</h1>
+   <p>You set slope up correctly. The trouble starts one stop earlier: you divided only the top of the fraction.</p>
+   <button class="act">Reopen Fractions</button><button class="alt">See my answers</button>
+   <ul class="stops">
+    <li><span>Fractions</span><span class="bad">Closed</span></li>
+    <li><span>Reading graphs</span><span class="ok">Running</span></li>
+    <li><span>Rearranging equations</span><span class="ok">Running</span></li>
+   </ul>
+  </section>
+  <div class="map">
+   <svg viewBox="0 0 800 560" role="img" aria-label="Map: Fractions is closed, so trains can't reach Slope, Rate of change, Secant lines and Tangent lines. Reading graphs and Rearranging equations are running.">
+    <g fill="none" stroke-width="14" stroke-linejoin="round" stroke-linecap="round">
+     <path d="M70 110H210L350 250" stroke="#f2b200"/><path d="M70 264H350" stroke="#0c8a5b"/>
+     <path d="M350 264H740" stroke="#9fb3c9"/><path d="M560 264 670 374H740" stroke="#9fb3c9"/>
+     <path d="M70 430H190" stroke="#cf2338"/><path d="M190 430 350 278" stroke="#cf2338" stroke-dasharray="2 26"/>
+    </g>
+    <g fill="#fff" stroke="#11284a" stroke-width="6"><circle cx="110" cy="110" r="14"/><circle cx="110" cy="264" r="14"/>
+     <rect x="332" y="230" width="36" height="68" rx="18"/><circle cx="560" cy="264" r="14"/><circle cx="720" cy="264" r="14"/><circle cx="720" cy="374" r="14"/></g>
+    <circle cx="110" cy="430" r="30" fill="#cf2338"/><path d="M97 417l26 26M123 417l-26 26" stroke="#fff" stroke-width="8" stroke-linecap="round"/>
+    <text x="70" y="82">Rearranging equations</text><text x="70" y="236">Reading graphs</text>
+    <text x="70" y="490" style="font-size:26px">Fractions</text><text x="70" y="516" class="sm">Start here</text>
+    <text x="366" y="334" style="font-size:26px">Slope</text><text x="366" y="360" class="sm">You are stuck here</text>
+    <text x="545" y="230" text-anchor="middle">Rate of change</text><text x="742" y="310" text-anchor="end">Secant lines</text><text x="740" y="418" text-anchor="end">Tangent lines</text>
+   </svg>
+  </div>
+ </div>
+ <section class="class"><h2>11 of 28 students are held up at Fractions</h2><p>Class view with sample data. Teachers see counts, never names.</p>
+  <div class="row"><span>Fractions</span><span class="ppl" data-n="11"></span></div><div class="row"><span>Slope</span><span class="ppl" data-n="6"></span></div><div class="row"><span>Reading graphs</span><span class="ppl" data-n="3"></span></div><div class="row ok2"><span>All running</span><span class="ppl" data-n="8"></span></div>
+ </section>
+</main>
+
+<main class="look" id="b">
+ <div class="top"><span class="brand">Backtrack</span><span>Calculus</span></div>
+ <div class="board">
+  <svg viewBox="0 0 1100 430" role="img" aria-label="Circuit: the wire at Fractions is broken, so the bulbs for Slope, Rate of change and Secant lines are dark. Reading graphs and Rearranging equations are lit.">
+   <defs><radialGradient id="g"><stop offset="0" stop-color="#ffb53c" stop-opacity=".55"/><stop offset="1" stop-color="#ffb53c" stop-opacity="0"/></radialGradient></defs>
+   <g fill="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M30 80H400V215H480" stroke="#ffb53c"/><path d="M30 215H480" stroke="#ffb53c"/>
+    <path d="M30 350H285" stroke="#ffb53c"/><path d="M345 350H400V215" stroke="#4d7482"/>
+    <path d="M480 215H1070" stroke="#4d7482"/>
+    <path d="M285 350l14-20M345 350l-14 22" stroke="#ff6b4a" stroke-width="6"/>
+   </g>
+   <circle cx="190" cy="80" r="75" fill="url(#g)"/><circle cx="190" cy="215" r="75" fill="url(#g)"/>
+   <g stroke-width="5"><circle cx="190" cy="80" r="26" fill="#ffd998" stroke="#ffb53c"/><circle cx="190" cy="215" r="26" fill="#ffd998" stroke="#ffb53c"/>
+    <circle cx="190" cy="350" r="26" fill="#123240" stroke="#ff6b4a"/>
+    <circle cx="540" cy="215" r="52" fill="#123240" stroke="#7fa1ad"/><circle cx="780" cy="215" r="34" fill="#123240" stroke="#4d7482"/><circle cx="970" cy="215" r="34" fill="#123240" stroke="#4d7482"/></g>
+   <path d="M520 232l10-28 10 20 10-20 10 28" fill="none" stroke="#7fa1ad" stroke-width="4" stroke-linejoin="round"/>
+   <path d="M315 318l-10 24h18l-12 26" fill="none" stroke="#ff6b4a" stroke-width="5" stroke-linejoin="round"/>
+   <text x="236" y="62">Rearranging equations</text><text x="236" y="197">Reading graphs</text><text x="150" y="408" style="font-size:24px">Fractions</text><text x="262" y="408" class="dim">the break is here</text>
+   <text x="540" y="304" text-anchor="middle" style="font-size:24px">Slope</text><text x="780" y="286" text-anchor="middle" class="dim">Rate of change</text><text x="970" y="286" text-anchor="middle" class="dim">Secant lines</text>
+  </svg>
+ </div>
+ <div class="say"><h1>Slope went dark because Fractions is broken.</h1>
+  <div><p>Your slope wiring is fine. The current stops at simplifying: you divided only the top of the fraction. Fix that and three topics can light up.</p><button class="act">Fix Fractions</button><button class="alt">See my answers</button></div></div>
+ <section class="class"><h2>Fractions is out for 11 of 28 students</h2><p>Class view with sample data. Teachers see counts, never names.</p>
+  <div class="bars"><div><div class="cell" data-on="17"></div><b>Fractions</b></div><div><div class="cell" data-on="22"></div><b>Slope</b></div><div><div class="cell" data-on="25"></div><b>Reading graphs</b></div><div><div class="cell" data-on="27"></div><b>Rearranging equations</b></div></div>
+ </section>
+</main>
+
+<main class="look" id="c">
+ <div class="top"><span class="brand">Backtrack</span><span>Calculus</span></div>
+ <div class="main">
+  <svg viewBox="0 0 620 520" role="img" aria-label="A leaning tower of blocks. The Fractions block at the bottom is missing, so Slope and Rate of change above it are tipping over.">
+   <rect x="0" y="484" width="620" height="36" fill="#33b06a"/>
+   <g><rect x="24" y="376" width="186" height="108" rx="12" fill="#1d47c9"/><rect x="24" y="364" width="186" height="108" rx="12" fill="#3d6bff"/><text x="117" y="410" text-anchor="middle" fill="#fff">Reading</text><text x="117" y="438" text-anchor="middle" fill="#fff">graphs</text></g>
+   <g><rect x="218" y="376" width="186" height="108" rx="12" fill="#d49a00"/><rect x="218" y="364" width="186" height="108" rx="12" fill="#ffcb2f"/><text x="311" y="410" text-anchor="middle" fill="#1b2350">Rearranging</text><text x="311" y="438" text-anchor="middle" fill="#1b2350">equations</text></g>
+   <rect x="414" y="368" width="182" height="112" rx="12" fill="#ffffff" fill-opacity=".55" stroke="#c8321f" stroke-width="5" stroke-dasharray="14 11"/><text x="505" y="418" text-anchor="middle" fill="#a32312">Fractions</text><text x="505" y="444" text-anchor="middle" fill="#a32312" style="font-size:18px;font-weight:700">missing</text>
+   <g class="lean" transform="rotate(9 404 360)">
+    <rect x="150" y="250" width="380" height="108" rx="12" fill="#b52f1d"/><rect x="150" y="238" width="380" height="108" rx="12" fill="#f2503b"/><text x="340" y="305" text-anchor="middle" fill="#2a0600" style="font-size:44px">Slope</text>
+    <rect x="236" y="140" width="230" height="94" rx="12" fill="#8fa9c4"/><rect x="236" y="130" width="230" height="94" rx="12" fill="#eef5fc"/><text x="351" y="186" text-anchor="middle" fill="#1b2350">Rate of change</text>
+   </g>
+  </svg>
+  <section class="say"><h1>Slope is wobbling. Fractions is missing.</h1><p>You set slope up correctly. The gap is underneath: you divided only the top of the fraction.</p><button class="act">Build Fractions</button><button class="alt">See my answers</button></section>
+ </div>
+ <section class="class"><h2>11 of 28 students are missing Fractions</h2><p>Class view with sample data. Teachers see counts, never names.</p>
+  <div class="cols"><div style="--col:#f2503b"><div class="stack" data-n="11"></div><b>11 Fractions</b></div><div style="--col:#ffcb2f"><div class="stack" data-n="6"></div><b>6 Slope</b></div><div style="--col:#3d6bff"><div class="stack" data-n="3"></div><b>3 Reading graphs</b></div><div style="--col:#33b06a"><div class="stack" data-n="8"></div><b>8 Nothing missing</b></div></div>
+ </section>
+</main>
+<script>
+const show=l=>{document.querySelectorAll('.look').forEach(e=>e.classList.toggle('on',e.id===l));document.querySelectorAll('.pick button').forEach(b=>b.setAttribute('aria-selected',b.dataset.l===l));scrollTo(0,0)};
+document.querySelectorAll('.pick button').forEach(b=>b.onclick=()=>show(b.dataset.l));
+document.querySelectorAll('[data-n]').forEach(e=>e.innerHTML='<i></i>'.repeat(+e.dataset.n));
+document.querySelectorAll('[data-on]').forEach(e=>e.innerHTML='<i></i>'.repeat(+e.dataset.on)+'<i class="x"></i>'.repeat(28-e.dataset.on));
+const want=new URLSearchParams(location.search).get('look');if(want)show(want);
+</script>
+</body>
+</html>

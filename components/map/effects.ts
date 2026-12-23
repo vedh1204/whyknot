@@ -16,20 +16,7 @@ export type Visual = {
   last?: number;
 };
 
-export function reducedMotion() {
-  return window.matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.dataset.motion === "reduce";
-}
-
-export function watchMotion(change: () => void) {
-  const query = window.matchMedia("(prefers-reduced-motion: reduce)");
-  const observer = new MutationObserver(change);
-  observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-motion"] });
-  query.addEventListener("change", change);
-  return () => {
-    query.removeEventListener("change", change);
-    observer.disconnect();
-  };
-}
+export { reducedMotion, watchMotion } from "@/components/ui/reduced-motion";
 
 // The two small alpha masks are shared across concepts. Neither should enlarge the pointer target.
 const textures = new Map<string, THREE.CanvasTexture>();
