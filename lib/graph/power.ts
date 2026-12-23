@@ -2,7 +2,7 @@ import { depths, prerequisitesOf } from "./dag";
 import type { Graph, Mastery } from "./types";
 
 /**
- * The map as a circuit.
+ * What each topic hangs from, and whether it holds.
  * lit: the student has shown they understand it.
  * open: nothing underneath is broken, so it can be learned now. Not a claim that it's understood.
  * cut: something it needs is broken.
