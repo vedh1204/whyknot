@@ -1,3 +1,3 @@
-import type { Power } from "@/lib/graph/power";
+import type { CardState } from "@/lib/graph/power";
 
-export const STATE: Record<Power, string> = { lit: "Understood", open: "Ready to learn", cut: "Blocked", broken: "Gap" };
+export const STATE: Record<CardState, string> = { lit: "Understood", shaky: "Shaky", open: "Ready to learn", cut: "Blocked", broken: "Gap" };

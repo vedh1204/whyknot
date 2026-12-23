@@ -18,8 +18,8 @@ export default function DevSubject() {
     { id: "e2", subject_id: sid, kind: "quiz", title: "Chain rule quiz", starts_at: "2026-12-18T09:00:00Z" },
   ];
   return (
-    <main id="main" className="min-h-dvh bg-paper">
+    <div>
       <SubjectView subject={{ id: sid, name: "Further Mathematics: Differential Calculus", color: "#4349b8", icon: "calculator", published: false }} topics={topics} materials={materials} map={map} mastery={demoMastery} events={events} />
-    </main>
+    </div>
   );
 }

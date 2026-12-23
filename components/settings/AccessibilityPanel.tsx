@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useSyncExternalStore } from "react";
-import { Accessibility } from "lucide-react";
 
 type Prefs = { font?: "dyslexia"; motion?: "reduce"; scale?: string };
 const KEY = "backtrack.prefs";
@@ -37,7 +36,7 @@ export function AccessibilityPanel() {
 
   return (
     <section className="card p-6 grid gap-5" aria-labelledby="a11y-h">
-      <h2 id="a11y-h" className="text-xl font-extrabold flex items-center gap-2"><Accessibility size={20} aria-hidden /> Reading and motion</h2>
+      <h2 id="a11y-h" className="text-2xl font-extrabold">Reading and motion</h2>
 
       <fieldset className="grid gap-2">
         <legend className="font-semibold mb-1">Text size</legend>
@@ -63,7 +62,7 @@ export function AccessibilityPanel() {
         <input type="checkbox" role="switch" className="switch mt-0.5" checked={p.motion === "reduce"} onChange={(e) => { e.currentTarget.dataset.touched = ""; set({ ...p, motion: e.target.checked ? "reduce" : undefined }); }} />
         <span>
           <span className="font-semibold block">Reduce motion</span>
-          <span className="text-sm text-muted">Stops animations and shows maps as a list instead of 3D. Your device setting is respected automatically too.</span>
+          <span className="text-sm text-muted">Stops cards swinging and pages sliding. The map still works, and has a list view too. Your device setting is respected automatically too.</span>
         </span>
       </label>
       <p className="text-sm text-muted">Saved on this device.</p>

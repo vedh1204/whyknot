@@ -12,8 +12,8 @@ import { pulse } from "@/components/ui/motion-client";
 type Subject = { id: string; name: string; color: string };
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const KIND_STYLE: Record<string, string> = {
-  exam: "bg-m-gap text-white",
-  quiz: "bg-mint text-ink",
+  exam: "bg-broken text-ink",
+  quiz: "bg-tape text-ink",
   deadline: "bg-ink text-paper",
 };
 
@@ -30,7 +30,6 @@ export function PlannerView({ subjects, events, todos }: { subjects: Subject[]; 
   const [, start] = useTransition();
 
   const grid = useMemo(() => monthGrid(cursor.y, cursor.m, 1), [cursor]);
-  const color = (id: string | null) => subjects.find((s) => s.id === id)?.color ?? "var(--muted)";
   const subjectName = (id: string | null) => subjects.find((s) => s.id === id)?.name;
   const eventsOn = (d: Date) => events.filter((e) => sameDay(new Date(e.starts_at), d));
   const todosOn = (key: string) => items.filter((t) => t.due_date === key && !t.done);
@@ -48,22 +47,22 @@ export function PlannerView({ subjects, events, todos }: { subjects: Subject[]; 
   }
 
   return (
-    <div className="grid gap-8 xl:grid-cols-[1.4fr_1fr]">
+    <div className="grid items-start gap-x-8 gap-y-8 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
       <section aria-labelledby="cal-h" className="card p-4 sm:p-6">
         <div className="flex flex-wrap items-center gap-2">
           <h2 id="cal-h" className="text-2xl font-extrabold flex-1 basis-[9.5rem]" aria-live="polite">{monthLabel}</h2>
           <div className="flex items-center gap-2 ml-auto">
-            <button className="grid place-items-center size-11 shrink-0 rounded-full hover:bg-paper-2" onClick={() => shift(-1)} aria-label="Previous month"><ChevronLeft aria-hidden /></button>
+            <button className="grid place-items-center size-11 shrink-0 rounded hover:bg-paper-2" onClick={() => shift(-1)} aria-label="Previous month"><ChevronLeft aria-hidden /></button>
             <button className="btn btn-soft btn-sm" onClick={() => setCursor({ y: today.getFullYear(), m: today.getMonth() })}>Today</button>
-            <button className="grid place-items-center size-11 shrink-0 rounded-full hover:bg-paper-2" onClick={() => shift(1)} aria-label="Next month"><ChevronRight aria-hidden /></button>
+            <button className="grid place-items-center size-11 shrink-0 rounded hover:bg-paper-2" onClick={() => shift(1)} aria-label="Next month"><ChevronRight aria-hidden /></button>
           </div>
         </div>
-        <div className="mt-4 grid grid-cols-7 text-center text-xs font-bold text-muted" aria-hidden>
-          {WEEKDAYS.map((d) => <div key={d} className="py-1">{d}</div>)}
+        <div className="mt-4 grid grid-cols-7 text-sm text-muted" aria-hidden>
+          {WEEKDAYS.map((d) => <div key={d} className="px-1.5 py-1">{d}</div>)}
         </div>
-        <div role="grid" aria-label={monthLabel} className="grid gap-1">
+        <div role="grid" aria-label={monthLabel} className="border-l border-t border-line">
           {grid.map((row, r) => (
-            <div role="row" key={r} className="grid grid-cols-7 gap-1">
+            <div role="row" key={r} className="grid grid-cols-7">
               {row.map((d) => {
                 const key = toDateKey(d);
                 const evs = eventsOn(d);
@@ -80,15 +79,15 @@ export function PlannerView({ subjects, events, todos }: { subjects: Subject[]; 
                     aria-selected={isSel}
                     onClick={() => setSelected(isSel ? null : key)}
                     onDoubleClick={() => dlg.current?.open({ date: key })}
-                    className={`relative min-h-16 sm:min-h-22 rounded-xl p-1.5 text-left align-top transition-colors ${inMonth ? "bg-paper" : "bg-transparent text-muted/60"} ${isSel ? "ring-3 ring-ink" : "hover:bg-paper-2"}`}
+                    className={`relative flex min-h-16 min-w-0 flex-col border-b border-r border-line p-1 text-left sm:min-h-24 sm:p-1.5 ${inMonth ? "" : "bg-paper-2/60 text-muted"} ${isSel ? "z-1 outline-3 -outline-offset-1 outline-ink" : "hover:bg-paper-2"}`}
                   >
-                    <span className={`grid place-items-center size-7 rounded-full text-sm font-bold ${isToday ? "bg-mint text-ink" : ""}`}>{d.getDate()}</span>
-                    <span className="mt-0.5 grid gap-0.5">
+                    <span className={`grid place-items-center size-7 rounded-[3px] font-semibold ${isToday ? "bg-ink text-white" : ""}`}>{d.getDate()}</span>
+                    <span className="mt-0.5 grid w-full min-w-0 gap-0.5">
                       {evs.slice(0, 2).map((e) => (
-                        <span key={e.id} className={`truncate rounded-md px-1 text-[11px] font-bold leading-5 ${KIND_STYLE[e.kind]}`}>{e.title}</span>
+                        <span key={e.id} className={`truncate rounded-[2px] px-1 text-xs font-semibold leading-5 ${KIND_STYLE[e.kind]}`}>{e.title}</span>
                       ))}
-                      {evs.length > 2 && <span className="text-[11px] font-bold text-muted">+{evs.length - 2} more</span>}
-                      {tds.length > 0 && <span className="flex gap-0.5" aria-hidden>{tds.slice(0, 4).map((t) => <span key={t.id} className="size-1.5 rounded-full" style={{ background: color(t.subject_id) }} />)}</span>}
+                      {evs.length > 2 && <span className="text-xs text-muted">+{evs.length - 2} more</span>}
+                      {tds.length > 0 && <span className="truncate text-xs text-muted" aria-hidden>{tds.length}<span className="max-sm:hidden"> to do</span></span>}
                     </span>
                   </button>
                 );
@@ -97,31 +96,30 @@ export function PlannerView({ subjects, events, todos }: { subjects: Subject[]; 
           ))}
         </div>
         <div className="mt-4 flex flex-wrap gap-3 text-sm text-muted">
-          <span className="flex items-center gap-1.5"><span className="size-3 rounded bg-m-gap" aria-hidden /> Exam</span>
-          <span className="flex items-center gap-1.5"><span className="size-3 rounded bg-mint" aria-hidden /> Quiz</span>
-          <span className="flex items-center gap-1.5"><span className="size-3 rounded bg-ink" aria-hidden /> Deadline</span>
-          <span className="ml-auto">Tip: double-click a day to add something.</span>
+          <span className="flex items-center gap-1.5"><span className="size-3 rounded-[2px] bg-broken" aria-hidden /> Exam</span>
+          <span className="flex items-center gap-1.5"><span className="size-3 rounded-[2px] bg-tape" aria-hidden /> Quiz</span>
+          <span className="flex items-center gap-1.5"><span className="size-3 rounded-[2px] bg-ink" aria-hidden /> Deadline</span>
+          <span className="ml-auto">Double-click a day to add something.</span>
         </div>
       </section>
 
       <div className="grid gap-6 content-start">
         <div className="flex gap-2">
           <button className="btn btn-primary flex-1" onClick={() => dlg.current?.open({ date: selected ?? undefined, mode: "event" })}><Plus size={18} aria-hidden /> Exam or quiz</button>
-          <button className="btn btn-ghost flex-1" onClick={() => dlg.current?.open({ date: selected ?? undefined, mode: "todo" })}><Plus size={18} aria-hidden /> To-do</button>
+          <button className="btn btn-soft flex-1" onClick={() => dlg.current?.open({ date: selected ?? undefined, mode: "todo" })}><Plus size={18} aria-hidden /> To-do</button>
         </div>
 
-        <section aria-labelledby="up-h" className="card p-5">
-          <h2 id="up-h" className="text-xl font-extrabold mb-3">Coming up</h2>
+        <section aria-labelledby="up-h" className="card p-5 sm:p-6">
+          <h2 id="up-h" className="mb-2 text-2xl font-extrabold">Coming up</h2>
           {upcoming.length === 0 ? (
             <p className="text-muted">Nothing scheduled. Add your next exam so you know how long you have.</p>
           ) : (
-            <ul className="grid gap-2">
+            <ul className="divide-y divide-line">
               {upcoming.slice(0, 6).map((e) => (
-                <li key={e.id} className="flex items-center gap-3">
-                  <span className="w-1.5 self-stretch rounded-full" style={{ background: color(e.subject_id) }} aria-hidden />
+                <li key={e.id} className="flex items-center gap-3 py-2.5">
                   <span className="flex-1 min-w-0">
                     <span className="block font-semibold truncate">{e.title}</span>
-                    <span className="block text-sm text-muted capitalize">{e.kind}{subjectName(e.subject_id) ? ` · ${subjectName(e.subject_id)}` : ""} · <LocalDay iso={e.starts_at} /></span>
+                    <span className="block text-muted"><span className="capitalize">{e.kind}</span>{subjectName(e.subject_id) ? `, ${subjectName(e.subject_id)}` : ""}, <LocalDay iso={e.starts_at} /></span>
                   </span>
                   <Countdown iso={e.starts_at} className="font-display font-extrabold whitespace-nowrap" />
                 </li>
@@ -130,19 +128,19 @@ export function PlannerView({ subjects, events, todos }: { subjects: Subject[]; 
           )}
         </section>
 
-        <section aria-labelledby="todo-h" className="card p-5">
+        <section aria-labelledby="todo-h" className="sticky-note p-5 sm:p-6">
           <div className="flex items-center justify-between mb-3">
-            <h2 id="todo-h" className="text-xl font-extrabold">{selected ? `To-dos for ${formatDay(selected + "T12:00")}` : "To-dos"}</h2>
+            <h2 id="todo-h" className="text-2xl font-extrabold">{selected ? `To-dos for ${formatDay(selected + "T12:00")}` : "To-dos"}</h2>
             {selected && <button className="chip min-h-11" onClick={() => setSelected(null)}>Show all</button>}
           </div>
           {visibleTodos.length === 0 ? (
-            <p className="text-muted">Nothing to do here. Nice.</p>
+            <p className="text-muted">Nothing to do here.</p>
           ) : (
             <ul className="grid gap-1.5">
               {visibleTodos.map((t) => (
                 <li key={t.id} className="flex items-center gap-2">
                   <button
-                    className={`grid place-items-center size-11 shrink-0 rounded-full border-2 ${t.done ? "bg-m-green border-m-green text-white" : "border-line hover:border-ink"}`}
+                    className="-ml-2.5 grid size-11 shrink-0 place-items-center"
                     aria-label={t.done ? `Mark ${t.title} as not done` : `Mark ${t.title} as done`}
                     aria-pressed={t.done}
                     onClick={(e) => {
@@ -150,16 +148,16 @@ export function PlannerView({ subjects, events, todos }: { subjects: Subject[]; 
                       start(async () => { apply({ id: t.id, done: !t.done }); await toggleTodo(t.id, !t.done); });
                     }}
                   >
-                    <Check size={18} strokeWidth={3} className="pop-icon" aria-hidden />
+                    <span className={`grid size-6 place-items-center rounded-[3px] border-2 border-ink ${t.done ? "bg-lit" : "bg-white"}`}><Check size={16} strokeWidth={3} className="pop-icon" data-off={!t.done || undefined} aria-hidden /></span>
                   </button>
                   <span className="flex-1 min-w-0">
                     <span className={`block font-semibold truncate ${t.done ? "line-through text-muted" : ""}`}>{t.title}</span>
-                    <span className="block text-xs text-muted">
+                    <span className="block text-sm text-muted">
                       {subjectName(t.subject_id) ?? "General"}
-                      {t.due_date ? ` · due ${formatDay(t.due_date + "T12:00")}` : ""}
+                      {t.due_date ? `, due ${formatDay(t.due_date + "T12:00")}` : ""}
                     </span>
                   </span>
-                  <button className="grid place-items-center size-11 rounded-full hover:bg-paper-2" aria-label={`Delete ${t.title}`} onClick={() => start(async () => { apply({ id: t.id, remove: true }); await deleteTodo(t.id); })}>
+                  <button className="grid place-items-center size-11 rounded hover:bg-paper-2" aria-label={`Delete ${t.title}`} onClick={() => start(async () => { apply({ id: t.id, remove: true }); await deleteTodo(t.id); })}>
                     <Trash2 size={16} aria-hidden />
                   </button>
                 </li>

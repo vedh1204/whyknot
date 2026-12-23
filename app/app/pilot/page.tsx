@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { FlaskConical } from "lucide-react";
 import { PageHeader } from "@/components/shell/AppShell";
 import { requireUser } from "@/lib/auth";
 import { createServerSupabase } from "@/lib/supabase/server";
@@ -24,9 +23,8 @@ export default async function PilotsPage() {
             {pilots!.map((p) => (
               <li key={p.id}>
                 <Link href={`/app/pilot/${p.id}`} className="flex flex-wrap items-center gap-3 px-5 py-4 hover:bg-paper-2">
-                  <FlaskConical size={18} aria-hidden />
                   <span className="flex-1 font-bold">{p.title}</span>
-                  <span className="font-mono text-sm">{p.code}</span>
+                  <span className="font-semibold">{p.code}</span>
                   <span className="chip">{p.status}</span>
                   <span className="text-sm text-muted">{(p.pilot_runs as unknown as { count: number }[])[0]?.count ?? 0} participants</span>
                 </Link>
@@ -35,18 +33,18 @@ export default async function PilotsPage() {
           </ul>
         )}
         <section className="card p-6 grid gap-4" aria-labelledby="new-h">
-          <h2 id="new-h" className="text-xl font-extrabold">New pilot</h2>
+          <h2 id="new-h" className="text-2xl font-extrabold">New pilot</h2>
           {(maps ?? []).length === 0 ? (
             <p className="text-muted">Build a concept map first: add a subject, upload notes and press Build map. The pilot uses that map.</p>
           ) : (
             <form action={createPilot} className="grid gap-3 max-w-lg">
               <label className="grid gap-1.5 font-semibold">Which map?
                 <select name="mapId" className="field font-normal" required>
-                  {maps!.map((m) => <option key={m.id} value={m.id}>{(m.subjects as unknown as { name: string } | null)?.name ?? ""} · {m.title}</option>)}
+                  {maps!.map((m) => <option key={m.id} value={m.id}>{(m.subjects as unknown as { name: string } | null)?.name ?? ""}: {m.title}</option>)}
                 </select>
               </label>
               <label className="grid gap-1.5 font-semibold">Title participants will see
-                <input name="title" className="field font-normal" placeholder="e.g. Straight lines and slope" maxLength={80} />
+                <input name="title" className="field font-normal" placeholder="Straight lines and slope" maxLength={80} />
               </label>
               <p className="text-sm text-muted">
                 <strong className="text-ink">What participants get:</strong> each one gets a private copy of this map and of the text Backtrack extracted from this subject&apos;s notes, so their lessons can quote it. They never get your PDF files. Only use notes you&apos;re allowed to share with them.
@@ -59,8 +57,8 @@ export default async function PilotsPage() {
             </form>
           )}
         </section>
-        <section className="text-sm text-muted grid gap-1">
-          <p><strong className="text-ink">How it works:</strong> each participant joins with a code as an anonymous guest (P1, P2…), takes Quiz A, does Root Cause on their weakest concept, a lesson and Teach-Back, then takes the matched Quiz B and says whether the diagnosis was right.</p>
+        <section className="grid max-w-[70ch] gap-2 text-muted">
+          <p><strong className="text-ink">How it works:</strong> each participant joins with a code as an anonymous guest (P1, P2…), takes Quiz A, gets diagnosed on their weakest topic, reads a lesson and explains it back, then takes the matched Quiz B and says whether the diagnosis was right.</p>
           <p>Quizzes are multiple choice and marked automatically, never by AI. Every run is shown, including ones that didn&apos;t improve.</p>
         </section>
       </div>

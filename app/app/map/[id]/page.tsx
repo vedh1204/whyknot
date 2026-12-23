@@ -10,7 +10,7 @@ import { MapView } from "@/components/map/MapView";
 
 export const metadata: Metadata = { title: "Concept map" };
 
-export default async function MapPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ new?: string; root?: string; target?: string }> }) {
+export default async function MapPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ new?: string; root?: string; target?: string; pick?: string }> }) {
   const { id } = await params;
   const sp = await searchParams;
   await requireUser(`/app/map/${id}`);
@@ -31,12 +31,11 @@ export default async function MapPage({ params, searchParams }: { params: Promis
       <Link href={`/app/subjects/${map.subject_id}`} className="inline-flex items-center gap-1.5 text-sm font-semibold text-muted min-h-11">
         <ArrowLeft size={16} aria-hidden /> {subject?.name ?? "Subject"}
       </Link>
-      <h1 className="text-[clamp(28px,4vw,44px)] font-extrabold">{map.title}</h1>
-      <p className="text-muted mb-5">{map.nodes.length} concepts · built from your notes</p>
+      <h1 className="text-[clamp(2rem,4vw,3.25rem)] font-extrabold tracking-[-0.04em]">{map.title}</h1>
+      <p className="mb-5 mt-2 text-lg text-muted">{map.nodes.length} topics, made from your notes. Drag the board to look around it.</p>
       {map.title.startsWith("Starter map · ") && <p role="status" className="card p-4 mb-3">
         Built without AI. Links show mentions in your notes, so treat prerequisites and diagnoses as tentative. Rebuild from the subject page for an AI map.
       </p>}
-      <div className="mb-3"><BackupChoice /></div>
       <MapView
         mapId={map.id}
         subjectId={map.subject_id}
@@ -46,7 +45,9 @@ export default async function MapPage({ params, searchParams }: { params: Promis
         missingTopicIds={missing}
         root={sp.root ?? null}
         target={sp.target ?? null}
+        pick={sp.pick ?? null}
       />
+      <div className="mt-6 max-w-3xl"><BackupChoice /></div>
     </div>
   );
 }

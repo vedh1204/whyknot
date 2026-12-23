@@ -14,7 +14,7 @@ const STEPS: { stage: Stage; label: string }[] = [
   { stage: "pre", label: "Quiz 1" },
   { stage: "diagnose", label: "Diagnose" },
   { stage: "lesson", label: "Lesson" },
-  { stage: "teach", label: "Teach-Back" },
+  { stage: "teach", label: "Teach it back" },
   { stage: "post", label: "Quiz 2" },
   { stage: "feedback", label: "Feedback" },
 ];
@@ -40,10 +40,10 @@ export function PilotFlow(props: {
 
   return (
     <div className="grid gap-6">
-      <ol className="flex flex-wrap gap-2" aria-label="Study steps">
+      <ol className="flex flex-wrap items-center gap-x-6 gap-y-2" aria-label="Study steps">
         {STEPS.map((s, i) => (
-          <li key={s.stage} className={`chip ${i === idx ? "bg-mint font-bold" : i < idx ? "text-muted" : ""}`} aria-current={i === idx ? "step" : undefined}>
-            {i < idx ? "✓ " : `${i + 1}. `}{s.label}
+          <li key={s.stage} className={i === idx ? "slip -rotate-1 px-3.5 py-1.5 font-semibold" : i < idx ? "text-muted line-through decoration-2" : "text-muted"} aria-current={i === idx ? "step" : undefined}>
+            {i < idx && <span className="sr-only">Done: </span>}{s.label}
           </li>
         ))}
       </ol>
@@ -53,7 +53,7 @@ export function PilotFlow(props: {
       )}
       {stage === "diagnose" && (
         <div className="grid gap-3">
-          <p className="max-w-2xl text-muted">
+          <p className="max-w-2xl text-lg">
             {props.target
               ? <>Backtrack will now ask a few questions to find <em>why</em> this topic is hard for you. Tap how sure you are each time; be honest, it helps the diagnosis.</>
               : <>You got every question in Quiz 1 right, so there&apos;s no obvious weak spot. Pick the topic that still feels hardest and Backtrack will check what&apos;s underneath it.</>}

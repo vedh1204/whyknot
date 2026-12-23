@@ -6,7 +6,7 @@ export function motionOK(): boolean {
 }
 
 /** Pulse to confirm success: one soft ring that breathes out from the element and fades. */
-export function pulse(el: Element | null, color = "#6cbf57"): void {
+export function pulse(el: Element | null, color = "#1f6427"): void {
   if (!el || !motionOK() || typeof (el as HTMLElement).animate !== "function") return;
   (el as HTMLElement).animate([{ boxShadow: `0 0 0 0 ${color}a6` }, { boxShadow: `0 0 0 12px ${color}00` }], {
     duration: 520,

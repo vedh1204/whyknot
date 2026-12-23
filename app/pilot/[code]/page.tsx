@@ -1,6 +1,5 @@
 import { BackupChoice } from "@/components/ui/BackupChoice";
 import type { Metadata } from "next";
-import { ShieldCheck } from "lucide-react";
 import { Wordmark } from "@/components/brand/Logo";
 import { getSessionUser } from "@/lib/auth";
 import { createAdminSupabase } from "@/lib/supabase/admin";
@@ -14,10 +13,10 @@ export const metadata: Metadata = { title: "Backtrack study", robots: { index: f
 
 function Shell({ children, label }: { children: React.ReactNode; label?: string }) {
   return (
-    <main id="main" className="min-h-dvh bg-paper">
-      <header className="bg-sand text-ink px-5 md:px-10 py-4 flex items-center justify-between">
+    <main id="main" className="mx-auto min-h-dvh max-w-[1440px]">
+      <header className="flex items-center justify-between px-5 pt-5 md:px-10">
         <Wordmark />
-        {label && <span className="chip bg-ink/5 text-ink">You are {label}</span>}
+        {label && <span className="slip px-3 py-1.5 font-semibold">You are {label}</span>}
       </header>
       <div className="px-5 md:px-10 py-8">{children}</div>
     </main>
@@ -42,8 +41,7 @@ export default async function PilotPage({ params, searchParams }: { params: Prom
     return (
       <Shell>
         <form action={joinPilot.bind(null, code)} className="print-card p-6 sm:p-8 max-w-2xl grid gap-4">
-          <p className="flex items-center gap-2 text-sm font-semibold text-muted"><ShieldCheck size={16} aria-hidden /> Before you start</p>
-          <h1 className="font-display text-3xl font-extrabold">{pilot.title}</h1>
+          <h1 className="text-[clamp(1.9rem,4vw,2.75rem)] font-extrabold">{pilot.title}</h1>
           <p className="text-lg">
             You&apos;re helping test a student hackathon project. No personal information is collected. You can stop at any time. If you&apos;re under 18, a parent or guardian should know you&apos;re taking part.
           </p>
@@ -55,7 +53,7 @@ export default async function PilotPage({ params, searchParams }: { params: Prom
             <li>Results are reported honestly, including if Backtrack didn&apos;t help.</li>
           </ul>
           <BackupChoice />
-          {error && <p role="alert" className="font-semibold text-[#8a2443]">Couldn&apos;t start a guest session. Try again in a moment.</p>}
+          {error && <p role="alert" className="font-semibold text-bad">Couldn&apos;t start a guest session. Try again in a moment.</p>}
           <button className="btn btn-primary justify-self-start">I understand, start</button>
         </form>
       </Shell>
@@ -66,9 +64,9 @@ export default async function PilotPage({ params, searchParams }: { params: Prom
     return (
       <Shell label={run.participant_label}>
         <div className="print-card p-8 max-w-xl">
-          <h1 className="font-display text-3xl font-extrabold">Thank you!</h1>
+          <h1 className="text-[clamp(1.9rem,4vw,2.75rem)] font-extrabold">Thank you!</h1>
           <p className="mt-2 text-lg">You&apos;re all done. Your answers help show whether Backtrack really finds the gap behind the gap.</p>
-          {run.pre && run.post && <p className="mt-3 text-muted">Quiz 1: {run.pre.correct}/{run.pre.total} · Quiz 2: {run.post.correct}/{run.post.total}</p>}
+          {run.pre && run.post && <p className="mt-3 text-muted">Quiz 1: {run.pre.correct}/{run.pre.total}, Quiz 2: {run.post.correct}/{run.post.total}</p>}
         </div>
       </Shell>
     );

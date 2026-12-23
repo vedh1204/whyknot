@@ -8,7 +8,7 @@ import { HoldButton } from "@/components/ui/HoldButton";
 export function ForgetButton({ id, label }: { id: string; label: string }) {
   const [pending, start] = useTransition();
   return (
-    <button className="grid place-items-center size-11 rounded-full hover:bg-paper-2 shrink-0" aria-label={`Forget: ${label}`} disabled={pending} onClick={() => start(() => forgetMemory(id))}>
+    <button className="grid place-items-center size-11 rounded hover:bg-paper-2 shrink-0" aria-label={`Forget: ${label}`} disabled={pending} onClick={() => start(() => forgetMemory(id))}>
       <X size={16} aria-hidden />
     </button>
   );

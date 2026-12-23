@@ -7,7 +7,7 @@ import Link from "next/link";
 
 import { SaveNotice, useSave } from "./SaveNotice";
 import { useEffect, useRef, useState } from "react";
-import { CheckCircle2, Mic, MicOff, Send, XCircle } from "lucide-react";
+import { Mic, MicOff, Send } from "lucide-react";
 import type { TeachReport } from "@/lib/ai/schemas";
 import { canFinish, mustFinish, type Turn } from "@/lib/teachback";
 import { doubtedConcepts } from "@/lib/doubts";
@@ -100,42 +100,44 @@ export function TeachBack({ mapId, nodeId, nodeName, target, concepts = [], call
 
   if (report) {
     const step = nextStepAfter({ kind: "teachback", nodeId, verdict: report.verdict });
-    const Icon = report.verdict === "correct" ? CheckCircle2 : XCircle;
     const unsure = onComplete ? [] : doubtedConcepts(turns, concepts, nodeId).map((id) => concepts.find((c) => c.id === id)!);
     return (
-      <div className="grid gap-4 max-w-3xl">
+      <div className="grid max-w-3xl gap-8">
         <SaveNotice retry={retry} />
-        <section className="print-card p-6 sm:p-8" aria-labelledby="rep-h">
-          <p className="text-sm font-semibold text-muted">Your teach-back</p>
-          <h2 id="rep-h" className="mt-1 flex items-center gap-2 font-display text-3xl font-extrabold">
-            <Icon className={report.verdict === "correct" ? "text-m-green" : report.verdict === "partial" ? "text-m-amber" : "text-m-gap"} aria-hidden />
-            {report.verdict === "correct" ? "You could teach this" : report.verdict === "partial" ? "Nearly there" : "Not yet"}
-          </h2>
-          <p className="mt-2">{report.summary}</p>
+        <section className="print-card mt-3 grid gap-7 p-6 sm:p-9" aria-labelledby="rep-h">
+          <div>
+            <h2 id="rep-h" className="text-[clamp(2rem,4vw,2.75rem)] font-extrabold">
+              {report.verdict === "correct" ? "You could teach this" : report.verdict === "partial" ? "Nearly there" : "Not yet"}
+            </h2>
+            <p className="mt-3 text-lg">{report.summary}</p>
+          </div>
+          {report.wrong.length > 0 && (
+            <div>
+              <h3 className="text-xl font-extrabold">To fix</h3>
+              <ul className="mt-3 grid gap-4">
+                {report.wrong.map((w) => (
+                  <li key={w.claim}>
+                    <p className="line-through decoration-pin decoration-2">{w.claim}</p>
+                    <p className="font-semibold">{w.fix}{w.page ? <span className="font-normal text-muted"> (page {w.page} of your notes)</span> : null}</p>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          <div className="grid gap-7 border-t border-line pt-6 empty:hidden sm:grid-cols-2">
+            {report.good.length > 0 && (
+              <div><h3 className="text-xl font-extrabold">What you got right</h3><ul className="mt-2 grid list-disc gap-1 pl-5">{report.good.map((g) => <li key={g}>{g}</li>)}</ul></div>
+            )}
+            {report.skipped.length > 0 && (
+              <div><h3 className="text-xl font-extrabold">What you left out</h3><ul className="mt-2 grid list-disc gap-1 pl-5">{report.skipped.map((g) => <li key={g}>{g}</li>)}</ul></div>
+            )}
+          </div>
         </section>
-        <div className="grid gap-4 sm:grid-cols-2">
-          {report.good.length > 0 && (
-            <section className="card p-5"><h3 className="font-extrabold">What you got right</h3><ul className="mt-2 list-disc pl-5 grid gap-1">{report.good.map((g) => <li key={g}>{g}</li>)}</ul></section>
-          )}
-          {report.skipped.length > 0 && (
-            <section className="card p-5"><h3 className="font-extrabold">What you left out</h3><ul className="mt-2 list-disc pl-5 grid gap-1">{report.skipped.map((g) => <li key={g}>{g}</li>)}</ul></section>
-          )}
-        </div>
-        {report.wrong.length > 0 && (
-          <section className="card p-5 border-2 border-m-gap/30">
-            <h3 className="font-extrabold">To fix</h3>
-            <ul className="mt-2 grid gap-3">
-              {report.wrong.map((w) => (
-                <li key={w.claim}><p className="line-through decoration-m-gap/60">{w.claim}</p><p className="font-semibold">{w.fix}{w.page ? <span className="text-muted font-normal"> · notes p. {w.page}</span> : null}</p></li>
-              ))}
-            </ul>
-          </section>
-        )}
         {unsure.length > 0 && (
-          <section className="card p-5" aria-labelledby="unsure-h">
-            <h3 id="unsure-h" className="font-extrabold">You said you weren&apos;t sure about {unsure.map((c) => c.name).join(", ")}</h3>
-            <p className="mt-1 text-ink-2">{unsure.length === 1 ? "It's" : "They're"} on your map. A few quick questions will show whether there&apos;s a real gap.</p>
-            <div className="mt-3 flex flex-wrap gap-2">
+          <section className="sticky-note p-6" aria-labelledby="unsure-h">
+            <h3 id="unsure-h" className="text-xl font-extrabold">You said you weren&apos;t sure about {unsure.map((c) => c.name).join(", ")}</h3>
+            <p className="mt-2">{unsure.length === 1 ? "It's" : "They're"} on your map. A few quick questions will show whether there&apos;s a real gap.</p>
+            <div className="mt-4 flex flex-wrap gap-2">
               {unsure.map((c) => (
                 <Link key={c.id} href={`/app/map/${mapId}/rootcause?node=${encodeURIComponent(c.id)}`} className="btn btn-soft btn-sm">Check {c.name}</Link>
               ))}
@@ -151,38 +153,32 @@ export function TeachBack({ mapId, nodeId, nodeName, target, concepts = [], call
     );
   }
 
+  const note = "w-fit max-w-[min(85%,54ch)] whitespace-pre-wrap px-5 py-3.5 text-lg leading-snug [overflow-wrap:anywhere]";
   return (
-    <div className="grid gap-4 max-w-3xl">
+    <div className="grid max-w-3xl gap-8">
       <SaveNotice retry={retry} />
-      <div className="card p-5 grid gap-3" aria-live="polite">
-        <div className="flex gap-3">
-          <span className="grid place-items-center size-10 shrink-0 rounded-full bg-mint font-display font-extrabold" aria-hidden>A</span>
-          <p className="rounded-2xl rounded-tl-sm bg-paper-2 px-4 py-3">
-            Hey, I missed the class on <strong>{nodeName}</strong>. Can you explain it to me like I&apos;ve never heard of it?
+      {/* Notes passed back and forth: theirs on white, yours on yellow. */}
+      <div className="grid gap-5" aria-live="polite">
+        <p className={`${note} slip -rotate-[.8deg]`}>
+          Hey, I missed the class on <strong>{nodeName}</strong>. Can you explain it to me like I&apos;ve never heard of it?
+        </p>
+        {turns.map((t, i) => (
+          <p key={i} className={`${note} slip ${t.role === "student" ? "justify-self-end rotate-[.7deg] !bg-tape" : i % 4 ? "-rotate-[.6deg]" : "rotate-[.5deg]"}`}>
+            <span className="sr-only">{t.role === "student" ? "You: " : "Classmate: "}</span>{t.text}
           </p>
-        </div>
-        {turns.map((t, i) =>
-          t.role === "student" ? (
-            <p key={i} className="justify-self-end max-w-[85%] rounded-2xl rounded-tr-sm bg-plum text-paper px-4 py-3 whitespace-pre-wrap">{t.text}</p>
-          ) : (
-            <div key={i} className="flex gap-3">
-              <span className="grid place-items-center size-10 shrink-0 rounded-full bg-mint font-display font-extrabold" aria-hidden>A</span>
-              <p className="rounded-2xl rounded-tl-sm bg-paper-2 px-4 py-3"><span className="sr-only">Classmate: </span>{t.text}</p>
-            </div>
-          ),
-        )}
-        {busy && <AIWait compact phase={progress} label={busy === "report" ? "Writing your report…" : "Your classmate is thinking…"} />}
+        ))}
+        {busy && <AIWait compact phase={progress} label={busy === "report" ? "Reading your explanation" : "Your classmate is thinking"} />}
         <div ref={endRef} />
       </div>
-      {error && <p role="alert" className="rounded-xl bg-m-gap/10 text-[#8a2443] px-4 py-3 font-semibold">{error}</p>}
+      {error && <p role="alert" className="alert">{error}</p>}
       {error && persist && <StudyBackup mapId={mapId} nodeId={nodeId} mode="teachback" />}
 
       <form onSubmit={send} className="grid gap-2">
-        <label htmlFor="tb-input" className="font-semibold">Your explanation</label>
-        <textarea id="tb-input" className="field min-h-28" value={value} onChange={(e) => setDraft(e.target.value)} placeholder="Explain it in your own words…" readOnly={speech.listening} maxLength={2000} />
+        <label htmlFor="tb-input" className="text-lg font-bold">Your explanation</label>
+        <textarea id="tb-input" className="field min-h-32 text-lg" value={value} onChange={(e) => setDraft(e.target.value)} placeholder="Explain it in your own words…" readOnly={speech.listening} maxLength={2000} />
         <div className="flex flex-wrap gap-2">
           {speech.supported && (
-            <button type="button" className={`btn ${speech.listening ? "bg-m-gap text-white" : "btn-soft"}`} onClick={() => (speech.listening ? (setDraft(speech.transcript), speech.stop()) : speech.start())} aria-pressed={speech.listening}>
+            <button type="button" className={`btn ${speech.listening ? "bg-broken text-ink" : "btn-soft"}`} onClick={() => (speech.listening ? (setDraft(speech.transcript), speech.stop()) : speech.start())} aria-pressed={speech.listening}>
               <span className="icon-swap" aria-hidden>
                 <Mic size={18} className="pop-icon" data-off={speech.listening || undefined} />
                 <MicOff size={18} className="pop-icon" data-off={!speech.listening || undefined} />

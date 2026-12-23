@@ -3,7 +3,6 @@ import Link from "next/link";
 import { PageHeader } from "@/components/shell/AppShell";
 import { AddSubjectButton } from "@/components/subjects/AddSubjectDialog";
 import { SubjectIcon } from "@/components/subjects/SubjectIcon";
-import { ProgressBar } from "@/components/ui/ProgressBar";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { subjectProgress } from "@/lib/progress";
 import { requireUser } from "@/lib/auth";
@@ -24,37 +23,28 @@ export default async function SubjectsPage() {
     <>
       <PageHeader
         title="Subjects"
-        sub="Each subject holds its topics, your study materials and its concept map."
+        sub="Your notes, map and checklist for each class."
         action={<AddSubjectButton primary={list.length === 0} />}
       />
       <div className="px-5 md:px-10">
         {list.length === 0 ? (
-          <div className="print-card max-w-xl p-8 mt-4 rotate-[-1deg]">
+          <div className="print-card mt-4 max-w-xl p-8">
             <h2 className="text-2xl font-extrabold">Start with one subject</h2>
             <p className="mt-2 text-muted">
-              Add the subject you&apos;re most worried about. Then add its topics, or drop in your notes and Backtrack will find them for you.
+              Add the subject you&apos;re most worried about. Then drop in your notes and Backtrack finds the topics for you.
             </p>
           </div>
         ) : (
-          <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          <ul className="grid gap-x-6 gap-y-7 sm:grid-cols-2 lg:grid-cols-3">
             {list.map((s) => {
               const p = subjectProgress((s.topics as { status: string }[]) ?? []);
               const hasMap = ((s.maps as { id: string }[]) ?? []).length > 0;
               return (
                 <li key={s.id}>
-                  <Link href={`/app/subjects/${s.id}`} className="card flex items-center gap-4 p-5 h-full transition-transform hover:-translate-y-0.5">
-                    <span className="grid place-items-center size-12 rounded-2xl shrink-0 text-white" style={{ background: s.color }}>
-                      <SubjectIcon icon={s.icon} size={22} />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block font-display text-xl font-extrabold truncate">{s.name}</span>
-                      <span className="block text-sm text-muted">
-                        {p.total ? `${p.done} of ${p.total} topics done` : "No topics yet"}
-                        {hasMap ? " · map ready" : ""}
-                        {s.published ? " · shared" : ""}
-                      </span>
-                    </span>
-                    <ProgressBar pct={p.pct} color={s.color} label={`${s.name} topics done`} />
+                  <Link href={`/app/subjects/${s.id}`} className="card pinned group flex h-full min-h-44 flex-col p-6 pt-9 transition-[rotate] duration-200 [transform-origin:50%_17px] hover:rotate-[1.2deg]">
+                    <span className="grid size-11 shrink-0 place-items-center rounded text-white" style={{ background: s.color }}><SubjectIcon icon={s.icon} size={20} /></span>
+                    <span className="mt-4 block font-display text-2xl font-extrabold leading-tight tracking-[-0.03em] [overflow-wrap:anywhere]">{s.name}</span>
+                    <span className="mt-auto block pt-3 text-muted">{p.total ? `${p.done} of ${p.total} topics done` : "No topics yet"}{hasMap ? ", map ready" : ""}</span>
                   </Link>
                 </li>
               );

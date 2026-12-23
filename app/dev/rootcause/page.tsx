@@ -21,7 +21,7 @@ function sample(nodeId: string): Diagnostic {
 export default function DevRootCause() {
   if (process.env.NODE_ENV === "production") return null;
   return (
-    <main id="main" className="p-6 bg-paper min-h-dvh">
+    <div className="px-5 md:px-10 py-6">
       <RootCauseRunner
         mapId="demo"
         subjectId="demo"
@@ -35,6 +35,6 @@ export default function DevRootCause() {
           return sample(id);
         }}
       />
-    </main>
+    </div>
   );
 }

@@ -1,18 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
-import { Wordmark } from "@/components/brand/Logo";
-import { Contours } from "@/components/landing/Contours";
-import { HeroMap } from "@/components/landing/HeroMap";
+import { Hero } from "@/components/landing/Hero";
 import { HowItWorks } from "@/components/landing/HowItWorks";
-import { MagneticLink } from "@/components/landing/MagneticLink";
-import { TiltHeadline } from "@/components/landing/TiltHeadline";
+import { TornCard } from "@/components/ui/TornCard";
+import { TornEdge } from "@/components/ui/TornEdge";
 
 export const metadata: Metadata = {
   title: "Backtrack: find the gap behind the gap",
   description: "Drop in your notes. Backtrack builds a 3D map of how the ideas connect, then finds the missing foundation behind the topic you're stuck on.",
 };
-
 
 const FAQ = [
   { q: "Is it free?", a: "Yes. Backtrack runs on free tiers (Google's Gemini AI, Supabase and Vercel). There is a daily limit on AI requests so it stays free for everyone." },
@@ -22,115 +18,92 @@ const FAQ = [
   { q: "Does it work in Hindi?", a: "Menus and speech input switch to Hindi in Settings. The AI answers in the language of your notes." },
 ];
 
+const PAPERS = [
+  { who: "Student A", work: ["slope = run ÷ rise", "= 8/6 = 4/3"], root: "Slope", why: "Simplifies fine, but has the formula upside down.", fix: "Needs a short lesson on rise over run." },
+  { who: "Student B", work: ["slope = rise ÷ run", "= 6/8 = 3/8"], root: "Fractions", why: "Sets the slope up correctly, then halves only the top.", fix: "Needs fractions first. After that, slope makes sense." },
+];
+
 export default function Home() {
   return (
-    <main id="main">
-      <section className="relative isolate overflow-clip bg-sand text-ink">
-        <Contours />
-        <header className="flex items-center justify-between gap-4 px-5 md:px-10 py-5">
-          <Wordmark />
-          <nav aria-label="Main" className="flex items-center gap-2">
-            <span className="hidden sm:block"><a href="#how" className="btn btn-ghost btn-sm">How it works</a></span>
-            <Link href="/login" className="btn btn-ghost btn-sm">Sign in</Link>
-          </nav>
-        </header>
+    <main id="main" className="overflow-x-clip">
+      <Hero />
 
-        <div className="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] gap-10 lg:gap-6 items-center px-5 md:px-10 pt-6 pb-20 lg:pb-28 min-h-[max(620px,88svh)]">
-          <div className="grid gap-7 text-center lg:text-left justify-items-center lg:justify-items-start">
-            <div className="relative">
-              <TiltHeadline>
-                Find the gap{" "}
-                <br />
-                behind the gap.
-              </TiltHeadline>
-              <svg className="scribble absolute -bottom-4 left-[8%] w-[60%] text-indigo" viewBox="0 0 400 30" fill="none" aria-hidden>
-                <path d="M4 20C70 6 150 4 220 12S350 24 396 8" stroke="currentColor" strokeWidth="7" strokeLinecap="round" />
-              </svg>
-            </div>
-            <p className="rise max-w-[26em] text-[clamp(17px,1.4vw,21px)] leading-relaxed text-ink-2 text-pretty" style={{ animationDelay: ".2s" }}>
-              Stuck on the chain rule? The real problem is often two steps underneath. Drop in your notes: Backtrack maps how the ideas connect, then finds the one missing foundation and walks you back up.
-            </p>
-            <div className="rise flex flex-wrap justify-center lg:justify-start gap-3" style={{ animationDelay: ".35s" }}>
-              <MagneticLink href="/try" className="btn btn-primary">Try a live diagnosis <ArrowRight size={18} aria-hidden /></MagneticLink>
-              <Link href="/login" className="btn btn-ghost">Use my own notes</Link>
-            </div>
+      <section className="band relative mt-12 bg-card px-5 py-16 text-ink md:px-10 lg:mt-7 lg:py-24" aria-labelledby="why-h">
+        <TornEdge />
+        <div className="mx-auto grid max-w-6xl gap-12 lg:grid-cols-[minmax(0,.8fr)_minmax(0,1.2fr)] lg:items-center lg:gap-16">
+          <div>
+            <h2 id="why-h" className="text-[clamp(2.1rem,4vw,3.5rem)] font-extrabold">Both wrong. For different reasons.</h2>
+            <p className="mt-5 text-lg leading-relaxed text-ink-2">Find the slope of the line through (1, 2) and (9, 8). The answer is 3/4. Marked the usual way, both students get the same zero. They need completely different help.</p>
+            <Link href="/try?topic=slope" className="btn btn-primary mt-7 min-h-14 px-7 text-lg">Try this exact problem</Link>
+            <p className="mt-3 text-muted">No account needed. See which student you are.</p>
           </div>
-          <div className="relative w-full max-w-[640px] justify-self-center">
-            <HeroMap />
-          </div>
-        </div>
-      </section>
-
-      <section className="px-5 md:px-10 py-20 bg-paper" aria-labelledby="why-h">
-        <div className="max-w-5xl mx-auto grid gap-10">
-          <div className="max-w-2xl">
-            <p className="chip rotate-[-2deg]">Why Backtrack</p>
-            <h2 id="why-h" className="mt-3 text-[clamp(32px,4.4vw,54px)] font-extrabold">Both wrong. For different reasons.</h2>
-            <p className="mt-3 text-lg text-muted">Find the slope of the line through (1, 2) and (9, 8). The answer is 3/4. A mark scheme gives both students the same zero, but they need completely different help.</p>
-          </div>
-          <div className="grid md:grid-cols-2 gap-6">
-            {[
-              { who: "Student A", line: "Slope = 8 / 6 = 4/3", root: "Slope", why: "Divides run by rise. Simplifies fine; has the formula upside down.", fix: "A short lesson on rise over run." },
-              { who: "Student B", line: "Slope = 6 / 8 = 3/8", root: "Fractions", why: "Sets up rise over run correctly, then halves only the top. The gap is underneath the topic.", fix: "Back to simplifying fractions first, then slope makes sense." },
-            ].map((s, i) => (
-              <article key={s.who} className={`print-card p-6 ${i ? "rotate-[1.5deg]" : "rotate-[-1.2deg]"}`}>
-                <p className="text-sm font-semibold text-muted">{s.who} · example</p>
-                <p className="mt-3 font-mono text-lg rounded-xl bg-m-gap/10 px-3 py-2">{s.line} <span className="text-[#8a2443] font-sans text-sm font-bold">✗</span></p>
-                <p className="mt-4"><span className="font-bold">Root cause: </span><span className="chip"><span className="dot bg-m-gap" aria-hidden />{s.root}</span></p>
-                <p className="mt-2">{s.why}</p>
-                <p className="mt-2 font-semibold">{s.fix}</p>
+          <div className="grid gap-10 sm:grid-cols-2 sm:gap-6">
+            {PAPERS.map((s, i) => (
+              <article key={s.who} className={i ? "sm:mt-10" : ""}>
+                <div className={`ruled taped relative border border-line pb-8 pr-4 pt-8 shadow-[0_10px_18px_-10px_#12305f80] ${i ? "rotate-[1.4deg]" : "-rotate-[1.6deg]"}`}>
+                  <h3 className="font-body text-base font-semibold leading-8 tracking-normal text-muted">{s.who}</h3>
+                  <p className="font-hand text-[1.35rem] font-medium leading-8">{s.work.map((l) => <span key={l} className="block">{l}</span>)}</p>
+                  <svg viewBox="0 0 60 60" className="absolute -bottom-3 right-3 w-14 text-[#d3331f]" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" role="img" aria-label="Marked wrong: 0 out of 1">
+                    <path d="M30 6C12 8 6 22 8 34S24 56 36 53 55 36 51 22 38 4 24 9" />
+                    <path d="M22 20C26 26 36 36 40 42M40 19C34 27 26 35 20 42" />
+                  </svg>
+                </div>
+                <p className="mt-9 text-2xl"><span className="mr-3 align-middle text-base font-semibold">The gap:</span><TornCard name={s.root} className="align-middle" /></p>
+                <p className="mt-5 text-ink-2">{s.why} <strong className="text-ink">{s.fix}</strong></p>
               </article>
             ))}
           </div>
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <Link href="/try?topic=slope" className="btn btn-primary">Try this exact problem <ArrowRight size={18} aria-hidden /></Link>
-            <p className="text-muted">Same question, no account. See which student you are.</p>
-          </div>
         </div>
+        <TornEdge bottom />
       </section>
 
-      <section id="how" className="px-5 md:px-10 py-20 bg-paper-2 scroll-mt-4" aria-labelledby="how-h">
-        <div className="max-w-5xl mx-auto">
-          <h2 id="how-h" className="text-[clamp(32px,4.4vw,54px)] font-extrabold max-w-2xl">Seven steps, each one handing you to the next.</h2>
+      <section id="how" className="scroll-mt-4 px-5 pb-20 pt-24 md:px-10 lg:pb-28 lg:pt-32" aria-labelledby="how-h">
+        <div className="mx-auto max-w-6xl">
+          <h2 id="how-h" className="max-w-[16ch] text-[clamp(2.1rem,4vw,3.5rem)] font-extrabold">From stuck to sorted, in order.</h2>
           <HowItWorks />
+          <p className="mt-10 max-w-[60ch] text-lg lg:mt-14">
+            Already got a question wrong? Skip the queue: photograph your working, and Mistake X-ray finds the line where it went wrong and starts from there.
+          </p>
         </div>
       </section>
 
-      <section className="px-5 md:px-10 py-20 bg-paper" aria-labelledby="honest-h">
-        <div className="max-w-3xl mx-auto print-card p-8 rotate-[-0.6deg]">
-          <h2 id="honest-h" className="text-[clamp(28px,3.4vw,40px)] font-extrabold">What happened when students tried it</h2>
-          <p className="mt-3 text-lg">Backtrack has a built-in pilot mode: students join anonymously with a code, take a short quiz, use Backtrack, then take a matched quiz with different questions. Every run is reported, including the ones where it didn&apos;t help.</p>
-          <p className="mt-3 text-muted">Quizzes are multiple choice and marked automatically, never by the AI.</p>
-        </div>
-      </section>
-
-      <section className="px-5 md:px-10 py-20 bg-paper-2" aria-labelledby="faq-h">
-        <div className="max-w-3xl mx-auto">
-          <h2 id="faq-h" className="text-[clamp(28px,3.4vw,40px)] font-extrabold">Questions</h2>
-          <div className="mt-6 grid gap-3">
-            {FAQ.map((f) => (
-              <details key={f.q} className="card p-5 group">
-                <summary className="cursor-pointer font-bold text-lg min-h-11 flex items-center">{f.q}</summary>
-                <p className="mt-2 text-muted">{f.a}</p>
-              </details>
-            ))}
+      <section className="band relative bg-card px-5 py-16 text-ink md:px-10 lg:py-24">
+        <TornEdge />
+        <div className="mx-auto grid max-w-6xl gap-14 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,.8fr)] lg:gap-20">
+          <div aria-labelledby="faq-h" role="group">
+            <h2 id="faq-h" className="text-[clamp(1.9rem,3.2vw,2.75rem)] font-extrabold">Questions</h2>
+            <div className="mt-5 divide-y divide-line border-y border-line">
+              {FAQ.map((f) => (
+                <details key={f.q} className="group">
+                  <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 text-lg font-bold [&::-webkit-details-marker]:hidden">
+                    {f.q}
+                    <svg viewBox="0 0 20 20" className="size-5 shrink-0 transition-transform duration-200 group-open:rotate-45" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden><path d="M10 3v14M3 10h14" /></svg>
+                  </summary>
+                  <p className="max-w-[60ch] pb-5 leading-relaxed text-ink-2">{f.a}</p>
+                </details>
+              ))}
+            </div>
+          </div>
+          <div className="sticky-note rotate-[1.2deg] self-start p-7 sm:p-8">
+            <h2 className="text-3xl font-extrabold">Test it on your own class</h2>
+            <p className="mt-4 leading-relaxed">Backtrack has a study mode built in. Students join with a code and no name, take a short quiz, use Backtrack, then take a matched quiz with different questions.</p>
+            <p className="mt-3 leading-relaxed">Every result is shown, including the ones where it didn&apos;t help. The quizzes are marked automatically, never by the AI.</p>
           </div>
         </div>
+        <TornEdge bottom />
       </section>
 
-      <section className="relative isolate overflow-clip bg-sand text-ink px-5 md:px-10 py-20 text-center">
-        <Contours />
-        <h2 className="text-[clamp(32px,4.4vw,54px)] font-extrabold">What are you stuck on?</h2>
-        <p className="mt-3 text-ink-2 text-lg">Two minutes to your root cause. No account, no upload.</p>
-        <div className="mt-6 flex flex-wrap justify-center gap-3">
-          <MagneticLink href="/try" className="btn btn-primary">Try a live diagnosis <ArrowRight size={18} aria-hidden /></MagneticLink>
-          <Link href="/login" className="btn btn-ghost">Use my own notes</Link>
+      <section className="px-5 pb-20 pt-24 text-center md:px-10 lg:pb-28 lg:pt-32">
+        <h2 className="text-[clamp(2.4rem,5vw,4.5rem)] font-extrabold">What are you stuck on?</h2>
+        <div className="mt-8 flex flex-wrap justify-center gap-3">
+          <Link href="/try" className="btn btn-primary min-h-14 px-7 text-lg">Try a live diagnosis</Link>
+          <Link href="/login" className="btn btn-soft min-h-14 px-6 text-lg">Use my own notes</Link>
         </div>
       </section>
 
-      <footer className="bg-sand border-t border-line text-ink-2 px-5 md:px-10 py-8 text-sm flex flex-wrap gap-4 justify-between">
-        <p>Backtrack · built for Ryze Hacks 2026 (AI in Education). AI output can be wrong: check it against your notes.</p>
-        <p>Powered by Google Gemini (free tier), Supabase and Vercel.</p>
+      <footer className="flex flex-wrap justify-between gap-x-8 gap-y-2 px-5 pb-8 text-sm text-muted md:px-10">
+        <p>AI answers can be wrong. Check them against your notes.</p>
+        <p>Runs on Google Gemini, Supabase and Vercel, all on free plans.</p>
       </footer>
     </main>
   );

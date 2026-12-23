@@ -1,36 +1,21 @@
-type Props = { size?: number; className?: string; animate?: boolean; title?: string };
-
-/** Backtrack mark: a concept node with its prerequisites branching down like roots. */
-export function LogoMark({ size = 36, className, animate = false, title = "Backtrack" }: Props) {
+/** Backtrack's mark: a card torn in two and taped back together. */
+export function LogoMark({ size = 32, className }: { size?: number; className?: string }) {
   return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 48 48"
-      className={className}
-      role="img"
-      aria-label={title}
-      data-animate={animate || undefined}
-    >
-      <g fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" className="logo-roots">
-        <path d="M24 13 V24" />
-        <path d="M24 24 C24 30 15 29 13 36" />
-        <path d="M24 24 C24 30 33 29 35 36" />
-        <path d="M24 24 V39" />
+    <svg width={size} height={size} viewBox="0 0 48 48" className={className} aria-hidden>
+      <g transform="rotate(-7 24 24)">
+        <path d="M5 11 27 10 24 16 28 23 23 30 25 38 6 39Z" fill="#fff" />
+        <path d="M29 12 44 11 43 40 27 40 25 31 30 24 26 17Z" fill="#fff" />
+        <path d="M13 18.5 36 21.5 35 28.5 12 25.5Z" fill="#ffe27a" />
       </g>
-      <circle cx="24" cy="11" r="6.5" fill="var(--mint)" stroke="currentColor" strokeWidth="2.6" className="logo-node logo-top" />
-      <circle cx="13" cy="37.5" r="4" fill="var(--indigo-soft)" className="logo-node" />
-      <circle cx="35" cy="37.5" r="4" fill="currentColor" className="logo-node" />
-      <circle cx="24" cy="41" r="3.2" fill="currentColor" className="logo-node" />
     </svg>
   );
 }
 
-export function Wordmark({ className }: { className?: string }) {
+export function Wordmark({ className = "" }: { className?: string }) {
   return (
-    <span className={`inline-flex items-center gap-2 font-display font-extrabold tracking-[-0.04em] ${className ?? ""}`}>
-      <LogoMark size={30} />
-      <span className="text-[1.35rem] leading-none">backtrack</span>
+    <span className={`inline-flex items-center gap-1.5 font-display text-2xl font-extrabold leading-none tracking-[-0.04em] ${className}`}>
+      <LogoMark />
+      backtrack
     </span>
   );
 }

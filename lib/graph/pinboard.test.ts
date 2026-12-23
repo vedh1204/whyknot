@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { demoGraph } from "@/lib/demo/calculus";
 import { depths } from "./dag";
-import { pinboard } from "./pinboard";
+import { boardHeight, pinboard } from "./pinboard";
 import type { Graph } from "./types";
 
 const card = { w: 150, h: 102 };
@@ -55,5 +55,19 @@ describe("pinboard", () => {
     const depth = depths(demoGraph);
     const ids = Object.keys(at).sort((a, b) => at[a].y - at[b].y);
     ids.slice(1).forEach((id, i) => expect(depth[id]).toBeGreaterThanOrEqual(depth[ids[i]]));
+  });
+
+  it.each([4, 8])("lays out the biggest map the AI may make without freezing the page (%i topics a level)", (row) => {
+    const nodes = Array.from({ length: 40 }, (_, i) => ({ id: `n${i}`, name: `Topic ${i}`, summary: "", pages: [], fromNotes: true }));
+    const links = nodes.flatMap((n, i) => (i < row ? [] : [0, 1, 3].map((k) => ({ source: `n${(Math.floor(i / row) - 1) * row + ((i + k) % row)}`, target: n.id, strength: 1 }))));
+    const start = performance.now();
+    expect(Object.keys(pinboard({ nodes, links }, 1200, { w: 104, h: 70 }).at)).toHaveLength(40);
+    expect(performance.now() - start).toBeLessThan(150);
+  });
+});
+
+describe("boardHeight", () => {
+  it.each(sizes)("matches the finished board ($width px)", ({ width, card }) => {
+    expect(boardHeight(demoGraph, width, card)).toBe(pinboard(demoGraph, width, card).height);
   });
 });

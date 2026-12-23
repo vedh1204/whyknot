@@ -1,8 +1,10 @@
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { loadMap } from "@/lib/db/maps";
-import { MASTERY_LABEL } from "@/lib/mastery";
-import { unlocks } from "@/lib/graph/unlock";
+import { cardStates } from "@/lib/graph/power";
+import { STATE } from "@/components/board/labels";
+import { recoveryPath, unlocks } from "@/lib/graph/unlock";
+import { SideBoard } from "./SideBoard";
 import { LearnHeader, type JourneyStep } from "./LearnHeader";
 
 /** Server wrapper shared by the learning pages: checks access, loads the concept, renders the header. */
@@ -27,8 +29,8 @@ export async function LearnPage({
   if (!loaded) notFound();
   const node = loaded.map.nodes.find((n) => n.id === nodeId);
   if (!node) notFound();
-  const m = loaded.mastery[node.id] ?? "untested";
   const graph = { nodes: loaded.map.nodes, links: loaded.map.links };
+  const state = cardStates(graph, loaded.mastery)[node.id];
   const nameOf = (id: string) => loaded.map.nodes.find((n) => n.id === id)?.name ?? null;
   const targetName = target && target !== node.id ? nameOf(target) : null;
   const opens = unlocks(graph, node.id, loaded.mastery).map((id) => nameOf(id) ?? id);
@@ -39,12 +41,14 @@ export async function LearnPage({
         mapTitle={loaded.map.title}
         kicker={title}
         title={node.name}
-        status={<><span className="dot" style={{ background: `var(--m-${m})` }} aria-hidden /> {MASTERY_LABEL[m]}</>}
+        status={<span className="state" data-state={state}>{STATE[state]}</span>}
         step={feature}
         targetName={targetName}
       />
       <div className="px-5 md:px-10 pt-8 pb-12">
+        <SideBoard graph={graph} mastery={loaded.mastery} nodeId={node.id} path={targetName && target ? recoveryPath(graph, node.id, target) : undefined}>
         {children({ nodeName: node.name, nodeId: node.id, subjectId: loaded.map.subject_id, targetName, opens, concepts: loaded.map.nodes.map((n) => ({ id: n.id, name: n.name })) })}
+        </SideBoard>
       </div>
     </>
   );

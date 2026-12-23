@@ -6,7 +6,7 @@ import { StudyBackup } from "@/components/learn/StudyBackup";
 
 import { SaveNotice, useSave } from "./SaveNotice";
 import { useEffect, useState } from "react";
-import { Check, RotateCcw, ShieldAlert } from "lucide-react";
+import { RotateCcw } from "lucide-react";
 import { nextStepAfter } from "@/lib/flow";
 import { recordOutcome } from "@/app/app/map/[id]/learn-actions";
 import { MasteredMoment } from "./MasteredMoment";
@@ -61,7 +61,7 @@ export function FindTheFlaw({ mapId, nodeId, nodeName, target, targetName, opens
           nodeId,
           mastery: g.passed ? "green" : "amber",
           misconceptions: g.fixes.filter((f) => g.misses.includes(f.id)).map((f) => ({ tag: f.misconceptionTag, text: f.misconception })),
-          session: `Find the Flaw on ${nodeName}: ${g.passed ? "passed" : "missed something"}`,
+          session: `Spot the mistake on ${nodeName}: ${g.passed ? "passed" : "missed something"}`,
         }));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Couldn't check your answer.");
@@ -85,60 +85,53 @@ export function FindTheFlaw({ mapId, nodeId, nodeName, target, targetName, opens
 
   const fixFor = (id: string) => graded?.fixes.find((f) => f.id === id);
   return (
-    <div className="grid gap-4 max-w-3xl">
+    <div className="grid max-w-3xl gap-7">
       <SaveNotice retry={retry} />
-      <section className="card p-6">
-        <p className="flex items-center gap-2 text-sm font-semibold text-muted"><ShieldAlert size={16} aria-hidden /> A classmate&apos;s solution</p>
-        <p className="mt-2 font-display text-xl font-extrabold whitespace-pre-wrap">{round.problem}</p>
-        <p className="mt-2 text-muted">
-          {round.flawCount === 1 ? "There is one mistake" : `There are ${round.flawCount} mistakes`} in the working below. Tap the {round.flawCount === 1 ? "step" : "steps"} where it goes wrong.
-        </p>
+      <p className="max-w-[60ch] text-lg">
+        A classmate solved this, and {round.flawCount === 1 ? "one step is wrong" : `${round.flawCount} steps are wrong`}. Mark the {round.flawCount === 1 ? "step" : "steps"} where it goes off.
+      </p>
+      <section className="print-card ruled mt-2 pb-8 pr-3 pt-8 sm:pr-8" aria-label="Your classmate's page">
+        <h2 className="whitespace-pre-wrap font-body text-lg font-bold leading-8 tracking-normal">{round.problem}</h2>
+        <ol className="mt-8" aria-label="Solution steps">
+          {round.steps.map((s, i) => {
+            const on = picked.includes(s.id);
+            const g = graded ? (graded.hits.includes(s.id) ? "hit" : graded.misses.includes(s.id) ? "miss" : graded.falsePicks.includes(s.id) ? "false" : "ok") : null;
+            const fix = fixFor(s.id);
+            return (
+              <li key={s.id}>
+                <button
+                  disabled={Boolean(graded)}
+                  aria-pressed={on}
+                  onClick={() => setPicked((p) => (on ? p.filter((x) => x !== s.id) : [...p, s.id]))}
+                  className={`flex min-h-12 w-full gap-3 rounded-[2px] px-2 py-2 text-left font-hand text-[1.25rem] font-medium leading-8 ${
+                    g === "hit" ? "bg-lit" : g === "miss" ? "bg-broken" : on ? "bg-tape" : graded ? "" : "hover:bg-[#e6eefbcc]"
+                  }`}
+                >
+                  <span className="w-6 shrink-0 text-muted" aria-hidden>{i + 1}.</span>
+                  <span className="min-w-0 flex-1 whitespace-pre-wrap [overflow-wrap:anywhere]">{s.text}</span>
+                </button>
+                {g && g !== "ok" && (
+                  <div className="bg-card px-2 py-2 pl-11">
+                    <p className="font-bold">{g === "hit" ? "Caught it." : g === "miss" ? "You missed this one." : "This step was fine."}</p>
+                    {fix && <p>It should be <strong>{fix.fix}</strong></p>}
+                    {fix && <p className="text-muted">The mistake comes from thinking: {fix.misconception}</p>}
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ol>
       </section>
-      <ol className="grid gap-2" aria-label="Solution steps">
-        {round.steps.map((s, i) => {
-          const on = picked.includes(s.id);
-          const g = graded ? (graded.hits.includes(s.id) ? "hit" : graded.misses.includes(s.id) ? "miss" : graded.falsePicks.includes(s.id) ? "false" : "ok") : null;
-          const fix = fixFor(s.id);
-          return (
-            <li key={s.id}>
-              <button
-                disabled={Boolean(graded)}
-                aria-pressed={on}
-                onClick={() => setPicked((p) => (on ? p.filter((x) => x !== s.id) : [...p, s.id]))}
-                className={`w-full text-left rounded-2xl border-2 px-4 py-3 flex gap-3 transition-colors ${
-                  g === "hit" ? "border-m-green bg-m-green/10" : g === "miss" ? "border-m-gap bg-m-gap/10" : g === "false" ? "border-m-amber bg-m-amber/10" : on ? "border-ink bg-mint/30" : "border-line bg-card hover:border-ink/50"
-                }`}
-              >
-                <span className="grid place-items-center size-7 shrink-0 rounded-full bg-paper-2 text-sm font-bold" aria-hidden>{i + 1}</span>
-                <span className="flex-1">
-                  <span className="block whitespace-pre-wrap">{s.text}</span>
-                  {g === "hit" && <span className="block mt-1 text-sm font-semibold text-[#24603a]">Caught it.</span>}
-                  {g === "miss" && <span className="block mt-1 text-sm font-semibold text-[#8a2443]">You missed this one.</span>}
-                  {g === "false" && <span className="block mt-1 text-sm font-semibold">This step was actually fine.</span>}
-                  {fix && (
-                    <span className="block mt-2 rounded-xl bg-paper px-3 py-2 text-sm">
-                      <strong>Should be:</strong> {fix.fix}
-                      <br />
-                      <span className="text-muted">The mistake comes from thinking: {fix.misconception}</span>
-                    </span>
-                  )}
-                </span>
-                {on && !graded && <Check className="shrink-0" aria-hidden />}
-              </button>
-            </li>
-          );
-        })}
-      </ol>
       {!graded ? (
-        <button className="btn btn-primary justify-self-start" disabled={busy || picked.length === 0} onClick={submit}>
-          {busy ? "Checking…" : picked.length ? `Check my ${picked.length === 1 ? "pick" : "picks"}` : "Tap a step first"}
+        <button className="btn btn-primary min-h-14 justify-self-start px-8 text-lg" disabled={busy || picked.length === 0} onClick={submit}>
+          {busy ? "Checking…" : picked.length ? `Check my ${picked.length === 1 ? "pick" : "picks"}` : "Mark a step first"}
         </button>
       ) : (
         <>
           {graded.passed ? (
             <MasteredMoment nodeName={nodeName} opens={opens} target={targetName} />
           ) : (
-            <p className="font-display text-2xl font-extrabold" role="status">Not quite. Look at the fixes above.</p>
+            <p className="font-display text-3xl font-extrabold tracking-[-0.03em]" role="status">Not quite. The fixes are on the page.</p>
           )}
           {(() => {
             const step = nextStepAfter({ kind: "flaw", nodeId, passed: graded.passed, target });

@@ -10,7 +10,7 @@ import { pulse } from "@/components/ui/motion-client";
 
 const NEXT: Record<TopicStatus, TopicStatus> = { not_started: "in_progress", in_progress: "done", done: "not_started" };
 const LABEL: Record<TopicStatus, string> = { not_started: "Not started", in_progress: "In progress", done: "Done" };
-const MASTERY_LABEL: Record<Mastery, string> = { untested: "Not tested", green: "Understood", amber: "Shaky", gap: "Gap" };
+const ON_MAP: Partial<Record<Mastery, [string, string]>> = { green: ["lit", "Understood"], amber: ["shaky", "Shaky"], gap: ["broken", "Gap"] };
 
 type Op =
   | { type: "status"; id: string; status: TopicStatus }
@@ -79,27 +79,27 @@ export function TopicList({ subjectId, topics, mastery }: { subjectId: string; t
           id="new-topic"
           ref={inputRef}
           className="field"
-          placeholder="Add a topic, e.g. Chain rule"
+          placeholder="Add a topic, like Chain rule"
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           maxLength={160}
         />
         <button className="btn btn-soft shrink-0" disabled={!draft.trim()}>Add</button>
       </form>
-      {error && <p role="alert" className="mt-2 text-[#8a2443] font-semibold">{error}</p>}
+      {error && <p role="alert" className="mt-2 text-bad font-semibold">{error}</p>}
 
       {list.length === 0 ? (
         <p className="mt-6 text-muted">No topics yet. Add them above, or build a map from your notes and Backtrack will suggest them.</p>
       ) : (
-        <ul className="mt-4 grid gap-2" aria-label="Topics">
+        <ul className="mt-4 divide-y divide-line border-t border-line" aria-label="Topics">
           {list.map((t, i) => {
             const m = t.node_id ? mastery[t.node_id] : undefined;
             const isOpen = open === t.id;
             return (
-              <li key={t.id} className="card px-3 py-2">
+              <li key={t.id} className="py-1.5">
                 <div className="flex items-center gap-2">
                   <button
-                    className={`grid place-items-center size-11 shrink-0 rounded-full border-2 transition-colors ${t.status === "done" ? "bg-m-green border-m-green text-white" : "border-line hover:border-ink"}`}
+                    className="-ml-2.5 grid size-11 shrink-0 place-items-center"
                     aria-label={t.status === "done" ? `Mark ${t.title} as not done` : `Mark ${t.title} as done`}
                     aria-pressed={t.status === "done"}
                     onClick={(e) => {
@@ -108,14 +108,10 @@ export function TopicList({ subjectId, topics, mastery }: { subjectId: string; t
                       run({ type: "status", id: t.id, status: s }, () => setTopicStatus(t.id, subjectId, s));
                     }}
                   >
-                    <Check size={20} strokeWidth={3} className="pop-icon" aria-hidden />
+                    <span className={`grid size-6 place-items-center rounded-[3px] border-2 border-ink ${t.status === "done" ? "bg-lit" : ""}`}><Check size={16} strokeWidth={3} className="pop-icon" data-off={t.status !== "done" || undefined} aria-hidden /></span>
                   </button>
                   <span className={`flex-1 min-w-0 font-semibold ${t.status === "done" ? "line-through text-muted" : ""}`}>{t.title}</span>
-                  {m && (
-                    <span className="chip hidden sm:inline-flex" title="From your map">
-                      <span className="dot" style={{ background: `var(--m-${m})` }} aria-hidden /> {MASTERY_LABEL[m]}
-                    </span>
-                  )}
+                  {m && ON_MAP[m] && <span className="state max-sm:hidden" data-state={ON_MAP[m][0]}><span className="sr-only">On your map: </span>{ON_MAP[m][1]}</span>}
                   <button
                     className="chip min-h-11"
                     onClick={() => {
@@ -126,12 +122,12 @@ export function TopicList({ subjectId, topics, mastery }: { subjectId: string; t
                   >
                     {LABEL[t.status]}
                   </button>
-                  <button className="grid place-items-center size-11 rounded-full hover:bg-paper-2" aria-expanded={isOpen} aria-label={`More for ${t.title}`} onClick={() => setOpen(isOpen ? null : t.id)}>
+                  <button className="grid place-items-center size-11 rounded hover:bg-paper-2" aria-expanded={isOpen} aria-label={`More for ${t.title}`} onClick={() => setOpen(isOpen ? null : t.id)}>
                     <ChevronDown size={18} className={isOpen ? "rotate-180 transition-transform" : "transition-transform"} aria-hidden />
                   </button>
                 </div>
                 {isOpen && (
-                  <div className="mt-2 grid gap-2 pl-13">
+                  <div className="mt-2 grid gap-2 pl-10">
                     <label className="grid gap-1 text-sm font-semibold">
                       Notes
                       <textarea
@@ -143,7 +139,7 @@ export function TopicList({ subjectId, topics, mastery }: { subjectId: string; t
                     <div className="flex gap-1">
                       <button className="btn btn-soft btn-sm" onClick={() => move(i, -1)} disabled={i === 0} aria-label="Move up"><ArrowUp size={16} aria-hidden /></button>
                       <button className="btn btn-soft btn-sm" onClick={() => move(i, 1)} disabled={i === list.length - 1} aria-label="Move down"><ArrowDown size={16} aria-hidden /></button>
-                      <button className="btn btn-soft btn-sm ml-auto text-[#8a2443]" onClick={() => run({ type: "delete", id: t.id }, () => deleteTopic(t.id, subjectId))}>
+                      <button className="btn btn-soft btn-sm ml-auto text-bad" onClick={() => run({ type: "delete", id: t.id }, () => deleteTopic(t.id, subjectId))}>
                         <Trash2 size={16} aria-hidden /> Delete
                       </button>
                     </div>

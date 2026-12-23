@@ -39,11 +39,21 @@ export function stepHref(mapId: string, step: FlowStep, target?: string | null):
   return `/app/map/${mapId}/${step.feature}?node=${encodeURIComponent(step.nodeId)}${t}`;
 }
 
+/** What comes next, as a sentence: "Next: learn Slope". */
+export const STEP_TITLE: Record<FlowFeature, (name: string) => string> = {
+  rootcause: (n) => `Next: find out why ${n} is hard`,
+  lesson: (n) => `Next: learn ${n}`,
+  teachback: (n) => `Next: teach ${n} to a classmate`,
+  flaw: (n) => `Next: spot the mistake in ${n}`,
+  retest: (n) => `Next: try ${n} again`,
+  "review-scheduled": (n) => `${n} is done for now`,
+};
+
 export const STEP_LABEL: Record<FlowFeature, string> = {
   rootcause: "Find out why",
   lesson: "Learn it",
   teachback: "Teach it back",
-  flaw: "Take the challenge",
-  retest: "Now retry what you were stuck on",
+  flaw: "Spot the mistake",
+  retest: "Try it again",
   "review-scheduled": "See your map",
 };

@@ -20,30 +20,30 @@ export function StudyBackup({ mapId, nodeId, mode }: { mapId: string; nodeId: st
   const [pick, setPick] = useState<string>();
   const other = card?.contrast;
   return (
-    <div className="grid gap-3 w-full text-ink font-normal">
+    <div className="grid gap-3 w-full font-normal text-ink">
       {!card && <button type="button" className="btn btn-soft justify-self-start" disabled={pending} onClick={() => start(async () => {
         try {
           const result = await loadPractice(mapId, nodeId);
           setCard(result);
           setFailed(!result);
         } catch { setFailed(true); }
-      })}>{pending ? "Loading saved concept…" : "Practise from my map without AI"}</button>}
+      })}>{pending ? "Loading your map" : "Practise from my map without AI"}</button>}
       {failed && <p>Couldn’t load your saved map. Check your connection.</p>}
-      {card && <section className="grid gap-3 rounded-xl bg-paper-2 p-4">
-        <h3 className="font-bold">{card.name} · Self-check</h3>
+      {card && <section className="card grid gap-3 p-5">
+        <h3 className="font-bold">{card.name}, from memory</h3>
         <p>{mode === "flaw" && !other ? prompts.review : prompts[mode]}</p>
         {mode === "flaw" && other && <>
           {[card.summary, other.summary].sort().map(text =>
             <button className="btn btn-soft text-left" key={text} onClick={() => setPick(text)}>{text}</button>)}
-          {pick && <p role="status">{pick === other.summary ? "Correct." : "That description matches the topic."} The other concept is {other.name}.</p>}
+          {pick && <p role="status">{pick === other.summary ? "Correct." : "That description matches the topic."} The other topic is {other.name}.</p>}
         </>}
         <details open={mode === "lesson" || mode === "teachback"}>
           <summary className="font-semibold cursor-pointer">Map definition</summary>
           <p>{card.summary}</p>
-          {!!card.pages.length && <p className="text-sm">Notes · p. {card.pages.join(", ")}</p>}
+          {!!card.pages.length && <p className="text-sm">Your notes, page {card.pages.join(", ")}</p>}
         </details>
-        {card.basics.map(b => <details key={b.name}><summary className="cursor-pointer">Foundation · {b.name}</summary>{b.summary}</details>)}
-        <p className="text-sm">Practice only. This won’t change mastery or revision dates.</p>
+        {card.basics.map(b => <details key={b.name}><summary className="cursor-pointer">It needs {b.name}</summary>{b.summary}</details>)}
+        <p className="text-sm">Practice only. It won’t change your map or your revision dates.</p>
       </section>}
       {mode !== "teachback" && <BackupChoice />}
     </div>

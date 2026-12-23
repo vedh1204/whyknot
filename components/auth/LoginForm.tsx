@@ -2,7 +2,6 @@
 
 import { useActionState, useState } from "react";
 import { useFormStatus } from "react-dom";
-import { UserRound } from "lucide-react";
 import { continueAsGuest, signIn, signUp, type AuthState } from "@/app/auth/actions";
 import { useLang } from "@/components/providers/LangProvider";
 
@@ -24,7 +23,7 @@ export function LoginForm({ next, initialError, initialMode }: { next: string; i
   const error = state.error ?? initialError;
 
   return (
-    <div className="w-full max-w-md mx-auto lg:mx-0">
+    <div className="w-full">
       <h1 className="text-[clamp(32px,4vw,44px)] font-extrabold">
         {mode === "signin" ? t("Welcome back", "फिर से स्वागत है") : t("Create your account", "अपना खाता बनाएं")}
       </h1>
@@ -37,9 +36,9 @@ export function LoginForm({ next, initialError, initialMode }: { next: string; i
       <form action={continueAsGuest} className="mt-7">
         <input type="hidden" name="next" value={next} />
         <button type="submit" className="btn btn-soft w-full">
-          <UserRound size={18} aria-hidden /> {t("Continue as guest", "मेहमान के रूप में जारी रखें")}
+          {t("Continue as guest", "मेहमान के रूप में जारी रखें")}
         </button>
-        <p className="mt-2 text-sm text-muted text-center">{t("No sign-up. You can add an email later to keep your work.", "बिना साइन-अप। बाद में ईमेल जोड़कर काम सहेज सकते हैं।")}</p>
+        <p className="mt-2 text-sm text-muted">{t("No sign-up. You can add an email later to keep your work.", "बिना साइन-अप। बाद में ईमेल जोड़कर काम सहेज सकते हैं।")}</p>
       </form>
 
       <div className="my-6 flex items-center gap-3 text-sm text-muted" aria-hidden>
@@ -70,12 +69,12 @@ export function LoginForm({ next, initialError, initialMode }: { next: string; i
           />
         </label>
         {error && (
-          <p role="alert" className="rounded-xl bg-[#b23a5b14] text-[#8a2443] px-4 py-3 text-sm font-semibold">
+          <p role="alert" className="alert text-sm">
             {error}
           </p>
         )}
         {state.ok && (
-          <p role="status" className="rounded-xl bg-[#5fb37a1f] text-[#24603a] px-4 py-3 text-sm font-semibold">
+          <p role="status" className="rounded bg-lit px-4 py-3 text-sm font-semibold">
             {state.ok}
           </p>
         )}

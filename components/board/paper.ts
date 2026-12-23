@@ -1,10 +1,12 @@
 import * as THREE from "three";
-import type { Power } from "@/lib/graph/power";
+import type { CardState } from "@/lib/graph/power";
 import { draw, type Pen } from "./doodles";
 
 const INK = "#221b2b";
 /** Clear space around each sheet, so its hand-cut edge has room to wander. */
 export const BLEED = 6;
+/** How far the pale core sticks out where a card is torn. */
+const CORE = 6;
 
 /** Steady "random" numbers: the same card is cut the same way every time. */
 export function seeded(text: string) {
@@ -18,10 +20,10 @@ export function seeded(text: string) {
 }
 
 export type Part = "whole" | "left" | "right";
-export type Sheet = { id: string; name: string; w: number; h: number; font: string; paper: string };
+export type Sheet = { id: string; name: string; w: number; h: number; font: string; paper: string; /** Not in the student's notes: a dashed pencil edge. */ loose: boolean };
 
 /** One card as a picture: cut paper, a marker drawing and the topic's name. `part` is one side of a torn card. */
-export function sheet({ id, name, w, h, font, paper }: Sheet, state: Power, part: Part, sharp: number): THREE.CanvasTexture {
+export function sheet({ id, name, w, h, font, paper, loose }: Sheet, state: CardState, part: Part, sharp: number): THREE.CanvasTexture {
   const c = document.createElement("canvas");
   c.width = Math.round((w + BLEED * 2) * sharp);
   c.height = Math.round((h + BLEED * 2) * sharp);
@@ -31,7 +33,7 @@ export function sheet({ id, name, w, h, font, paper }: Sheet, state: Power, part
 
   if (part !== "whole") {
     x.save();
-    side(x, id, w, h, part, 0);
+    side(x, id, w, h, part, part === "right" ? -CORE : 0);
     x.clip();
   }
   const rnd = seeded(id);
@@ -57,6 +59,14 @@ export function sheet({ id, name, w, h, font, paper }: Sheet, state: Power, part
   }
   x.restore();
 
+  if (loose) {
+    x.strokeStyle = `${INK}8c`;
+    x.lineWidth = 1.3;
+    x.setLineDash([5, 4]);
+    x.strokeRect(5, 5, w - 10, h - 10);
+    x.setLineDash([]);
+  }
+
   // The name sits along the bottom; the drawing takes what's left.
   x.fillStyle = x.strokeStyle = INK;
   let size = Math.min(18, w * 0.125);
@@ -81,7 +91,7 @@ export function sheet({ id, name, w, h, font, paper }: Sheet, state: Power, part
   x.save();
   x.translate(w / 2 - 50 * k, top + (high - 60 * k) / 2);
   x.scale(k, k);
-  draw(id, pen(x, rnd, 2.3 / k, font));
+  draw(id, name, pen(x, rnd, 2.3 / k, font));
   x.restore();
 
   if (state === "lit") {
@@ -96,11 +106,11 @@ export function sheet({ id, name, w, h, font, paper }: Sheet, state: Power, part
   }
   if (part !== "whole") {
     x.restore();
-    // The pale core of the paper shows along the rip, on one side only.
+    // The pale core of the paper sticks out along the rip, on one side only, clear of the words.
     x.save();
     x.globalCompositeOperation = "source-atop";
     if (part === "right") {
-      side(x, id, w, h, "left", 5);
+      side(x, id, w, h, "left", 0);
       x.fillStyle = "#fff6ee";
       x.fill();
     }

@@ -59,3 +59,15 @@ export function surge(graph: Graph, before: Record<string, Mastery>, after: Reco
   }
   return steps;
 }
+
+/** What a topic's card shows: its power, or "shaky" when the student half-understands it and nothing under it is broken. */
+export type CardState = Power | "shaky";
+
+export function cardStates(graph: Graph, mastery: Record<string, Mastery>): Record<string, CardState> {
+  return Object.fromEntries(Object.entries(powerOf(graph, mastery)).map(([id, p]) => [id, p === "open" && mastery[id] === "amber" ? "shaky" : p]));
+}
+
+/** In what order a change reaches each topic, whichever way it goes: a new gap runs up the map just as a fix does. */
+export function spread(graph: Graph, was: Record<string, Mastery>, now: Record<string, Mastery>): Record<string, number> {
+  return { ...surge(graph, now, was), ...surge(graph, was, now) };
+}

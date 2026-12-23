@@ -6,18 +6,17 @@ import { backupAllowed } from "@/lib/ai/progress";
 import { AIWait } from "@/components/ui/AIWait";
 
 import { useState, useTransition } from "react";
-import { Sparkles } from "lucide-react";
 import type { PilotMCQ } from "@/lib/pilot";
 import { draftTests, saveTests } from "@/app/app/pilot/actions";
 
 function QEdit({ q, onChange, nodeName }: { q: PilotMCQ; onChange: (q: PilotMCQ) => void; nodeName: string }) {
   return (
-    <div className="rounded-2xl border border-line p-3 grid gap-2">
+    <div className="rounded border border-line p-3 grid gap-2">
       <p className="text-xs font-semibold text-muted">{nodeName}</p>
       <textarea className="field min-h-16" aria-label="Question" value={q.prompt} onChange={(e) => onChange({ ...q, prompt: e.target.value })} />
       {q.options.map((o, j) => (
         <div key={j} className="flex items-center gap-2">
-          <input type="radio" name={`ans-${q.id}`} aria-label={`Option ${j + 1} is correct`} checked={q.answer === j} onChange={() => onChange({ ...q, answer: j })} className="accent-plum size-4" />
+          <input type="radio" name={`ans-${q.id}`} aria-label={`Option ${j + 1} is correct`} checked={q.answer === j} onChange={() => onChange({ ...q, answer: j })} className="accent-ink size-4" />
           <input className="field flex-1 py-1.5" aria-label={`Option ${j + 1}`} value={o} onChange={(e) => onChange({ ...q, options: q.options.map((x, k) => (k === j ? e.target.value : x)) })} />
         </div>
       ))}
@@ -57,7 +56,7 @@ export function TestEditor({ pilotId, a, b, names, locked, instant }: { pilotId:
         <BackupChoice />
         <div className="flex flex-wrap gap-2">
           <button className="btn btn-primary" disabled={pending || locked} onClick={draft}>
-            <Sparkles size={18} aria-hidden /> {pending ? "Drafting…" : "Draft with AI"}
+            {pending ? "Drafting…" : "Draft with AI"}
           </button>
           {!locked && <button className="btn btn-soft" disabled={pending || !Object.keys(names).length} onClick={() => {
             const ids = Object.keys(names);
@@ -71,7 +70,7 @@ export function TestEditor({ pilotId, a, b, names, locked, instant }: { pilotId:
         </div>
         {instant && <p className="text-sm text-muted">The instant option uses concept names and definitions from your map. No Gemini request needed.</p>}
         {pending && <AIWait compact label="Preparing the two quizzes…" />}
-        {msg && <p role="alert" className="font-semibold text-[#8a2443]">{msg}</p>}
+        {msg && <p role="alert" className="font-semibold text-bad">{msg}</p>}
       </div>
     );
 

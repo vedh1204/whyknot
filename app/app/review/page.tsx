@@ -11,7 +11,7 @@ export default async function ReviewPage() {
   const due = await loadDueReviews();
   return (
     <>
-      <PageHeader title="Quick checks" sub="One question per concept, spaced out over 1, 3, 7 and 14 days so what you fixed stays fixed." />
+      <PageHeader title="Quick checks" sub="One question per topic, after 1, 3, 7 and 14 days, so what you fixed stays fixed." />
       <div className="px-5 md:px-10 pb-12"><ReviewRunner due={due} /></div>
     </>
   );

@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { useEffect, useRef } from "react";
-import { BookOpen, Megaphone, Search, ShieldAlert, X } from "lucide-react";
+import { X } from "lucide-react";
 import type { Graph, Mastery } from "@/lib/graph/types";
 import { prerequisitesOf } from "@/lib/graph/dag";
 import { dependentsOf } from "@/lib/graph/unlock";
-import { MASTERY_LABEL } from "@/lib/mastery";
+import { blockedBy, cardStates } from "@/lib/graph/power";
+import { STATE } from "@/components/board/labels";
 
 export function NodePanel({ mapId, graph, nodeId, mastery, note, onSelect, onClose }: { mapId: string; graph: Graph; nodeId: string; mastery: Record<string, Mastery>; note?: string | null; onSelect: (id: string) => void; onClose: () => void }) {
   const node = graph.nodes.find((n) => n.id === nodeId);
@@ -26,7 +27,8 @@ export function NodePanel({ mapId, graph, nodeId, mastery, note, onSelect, onClo
     return () => window.removeEventListener("keydown", onKey);
   }, [nodeId]);
   if (!node) return null;
-  const m = mastery[node.id] ?? "untested";
+  const states = cardStates(graph, mastery);
+  const gap = states[node.id] === "cut" ? blockedBy(graph, mastery, node.id) : null;
   const pre = prerequisitesOf(graph, node.id);
   const deps = dependentsOf(graph, node.id);
   const name = (id: string) => graph.nodes.find((n) => n.id === id)?.name ?? id;
@@ -34,11 +36,11 @@ export function NodePanel({ mapId, graph, nodeId, mastery, note, onSelect, onClo
 
   return (
     <aside
-      className="card sheet-up p-5 grid gap-4 content-start max-xl:fixed max-xl:inset-x-0 max-xl:bottom-0 max-xl:z-40 max-xl:max-h-[62dvh] max-xl:overflow-y-auto max-xl:rounded-b-none max-xl:rounded-t-[24px] max-xl:pt-2 max-xl:pb-[max(1.25rem,env(safe-area-inset-bottom))] max-xl:shadow-[0_-14px_40px_#1a0b2240]"
+      className="card sheet-up grid content-start gap-5 self-start p-6 max-xl:fixed max-xl:inset-x-0 max-xl:bottom-0 max-xl:z-40 max-xl:max-h-[64dvh] max-xl:overflow-y-auto max-xl:pb-[max(1.5rem,env(safe-area-inset-bottom))] max-xl:pt-2 max-xl:shadow-[0_-14px_30px_#12305f66] sm:max-xl:inset-x-10"
       aria-labelledby="node-h"
     >
       <div
-        className="xl:hidden -mx-5 -mb-2 grid place-items-center h-7 touch-none cursor-grab"
+        className="-mx-6 -mb-4 grid h-7 cursor-grab touch-none place-items-center xl:hidden"
         onPointerDown={(e) => (dragFrom.current = e.clientY)}
         onPointerUp={(e) => {
           if (dragFrom.current !== null && e.clientY - dragFrom.current > 50) onClose();
@@ -46,49 +48,45 @@ export function NodePanel({ mapId, graph, nodeId, mastery, note, onSelect, onClo
         }}
         aria-hidden
       >
-        <span className="h-1.5 w-10 rounded-full bg-line" />
+        <span className="h-1 w-12 rounded-full bg-edge" />
       </div>
       <div className="flex items-start gap-2">
-        <div className="flex-1 min-w-0">
-          <span className="chip"><span className="dot" style={{ background: `var(--m-${m})` }} aria-hidden /> {MASTERY_LABEL[m]}</span>
-          <h2 id="node-h" ref={headRef} tabIndex={-1} className="mt-2 text-2xl font-extrabold outline-none">{node.name}</h2>
+        <div className="min-w-0 flex-1">
+          <h2 id="node-h" ref={headRef} tabIndex={-1} className="break-words text-[1.75rem] font-extrabold outline-none">{node.name}</h2>
+          <p className="mt-2"><span className="state" data-state={states[node.id]}>{gap ? `Blocked by ${name(gap)}` : STATE[states[node.id]]}</span></p>
         </div>
-        <button className="grid place-items-center size-11 rounded-full hover:bg-paper-2" onClick={onClose} aria-label="Close concept"><X size={20} aria-hidden /></button>
+        <button className="-mr-2 -mt-1 grid size-11 shrink-0 place-items-center rounded hover:bg-paper-2" onClick={onClose} aria-label="Close topic"><X size={20} aria-hidden /></button>
       </div>
-      {note && <p className="rounded-xl bg-paper-2 p-3 text-sm font-semibold">{note}</p>}
-      <p>{node.summary}</p>
-      <p className="text-sm text-muted">
-        {node.fromNotes && node.pages.length ? `From your notes · p. ${node.pages.join(", ")}` : "Not explained in your notes: your notes assume you already know this."}
-      </p>
+      {note && <p className="rounded bg-paper-2 p-3 font-semibold">{note}</p>}
+      <div className="grid gap-1.5">
+        <p>{node.summary}</p>
+        <p className="text-muted">
+          {node.fromNotes && node.pages.length ? `In your notes on page ${node.pages.join(", ")}.` : "Your notes don't explain this one. They assume you know it."}
+        </p>
+      </div>
 
-      <div className="grid gap-2">
-        <Link href={`/app/map/${mapId}/rootcause${q}`} className="btn btn-primary"><Search size={18} aria-hidden /> Why am I stuck on this?</Link>
-        <div className="grid grid-cols-3 gap-2">
-          <Link href={`/app/map/${mapId}/lesson${q}`} className="btn btn-soft btn-sm flex-col h-auto py-2"><BookOpen size={18} aria-hidden /> Learn</Link>
-          <Link href={`/app/map/${mapId}/teachback${q}`} className="btn btn-soft btn-sm flex-col h-auto py-2"><Megaphone size={18} aria-hidden /> Teach back</Link>
-          <Link href={`/app/map/${mapId}/flaw${q}`} className="btn btn-soft btn-sm flex-col h-auto py-2"><ShieldAlert size={18} aria-hidden /> Find the flaw</Link>
-        </div>
+      <div className="grid gap-1">
+        <Link href={`/app/map/${mapId}/rootcause${q}`} className="btn btn-primary">Why am I stuck on this?</Link>
+        <ul className="mt-1 divide-y divide-line font-semibold">
+          <li><Link href={`/app/map/${mapId}/lesson${q}`} className="flex min-h-12 items-center underline-offset-4 hover:underline">Read a short lesson</Link></li>
+          <li><Link href={`/app/map/${mapId}/teachback${q}`} className="flex min-h-12 items-center underline-offset-4 hover:underline">Teach it back</Link></li>
+          <li><Link href={`/app/map/${mapId}/flaw${q}`} className="flex min-h-12 items-center underline-offset-4 hover:underline">Spot the mistake</Link></li>
+        </ul>
       </div>
 
       {pre.length > 0 && (
         <div>
-          <h3 className="text-sm font-semibold text-muted">You need first</h3>
-          <ul className="mt-2 flex flex-wrap gap-1.5">
+          <h3 className="font-body text-base font-semibold tracking-normal text-muted">Hangs from</h3>
+          <ul className="mt-2 flex flex-wrap gap-2">
             {pre.map((id) => (
               <li key={id}>
-                <button className="chip min-h-11" onClick={() => onSelect(id)}>
-                  <span className="dot" style={{ background: `var(--m-${mastery[id] ?? "untested"})` }} aria-hidden /> {name(id)}
-                </button>
+                <button className="state min-h-11 px-3 font-hand" data-state={states[id]} onClick={() => onSelect(id)}>{name(id)}<span className="sr-only">, {STATE[states[id]]}</span></button>
               </li>
             ))}
           </ul>
         </div>
       )}
-      {deps.length > 0 && (
-        <p className="text-sm text-muted">
-          <strong className="text-ink">{deps.length}</strong> {deps.length === 1 ? "concept builds" : "concepts build"} on this.
-        </p>
-      )}
+      {deps.length > 0 && <p className="text-muted">{deps.length} {deps.length === 1 ? "topic hangs" : "topics hang"} from this one.</p>}
     </aside>
   );
 }

@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
 import { RootCauseRunner } from "@/components/learn/RootCauseRunner";
 import { LessonView } from "@/components/learn/LessonView";
 import { demoGraph } from "@/lib/demo/calculus";
@@ -11,7 +10,8 @@ import type { CheckSummary } from "@/lib/checks";
 import { journey, type JourneyInput } from "@/lib/journey";
 import { JourneyCard } from "./JourneyCard";
 import type { Mastery } from "@/lib/graph/types";
-import { unlocks } from "@/lib/graph/unlock";
+import { recoveryPath, unlocks } from "@/lib/graph/unlock";
+import { SideBoard } from "@/components/learn/SideBoard";
 import { MasteredMoment } from "@/components/learn/MasteredMoment";
 
 const name = (id: string) => demoGraph.nodes.find((n) => n.id === id)?.name ?? id;
@@ -45,10 +45,10 @@ const STEPS = ["Find the cause", "Learn it", "Try again"] as const;
 
 function Steps({ at }: { at: number }) {
   return (
-    <ol className="flex flex-wrap gap-x-5 gap-y-1 text-sm" aria-label="Demo steps">
+    <ol className="flex flex-wrap items-center gap-x-6 gap-y-2" aria-label="Demo steps">
       {STEPS.map((s, i) => (
-        <li key={s} className={i === at ? "font-bold text-ink" : "text-muted"} aria-current={i === at ? "step" : undefined}>
-          {i < at ? "✓ " : `${i + 1}. `}{s}
+        <li key={s} className={i === at ? "slip -rotate-1 px-3.5 py-1.5 font-semibold" : i < at ? "text-muted line-through decoration-2" : "text-muted"} aria-current={i === at ? "step" : undefined}>
+          {i < at && <span className="sr-only">Done: </span>}{s}
         </li>
       ))}
     </ol>
@@ -56,18 +56,18 @@ function Steps({ at }: { at: number }) {
 }
 
 const startFree = (
-  <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-card text-ink ring-1 ring-ink/10 p-4 sm:p-5">
-    <div className="flex-1 min-w-52">
-      <p className="font-display text-xl font-extrabold">Do this with your own notes</p>
-      <p className="text-sm text-muted mt-0.5">Upload a PDF and Backtrack builds your map, then teaches the missing piece from your own pages. No sign-up needed.</p>
+  <div className="card flex flex-wrap items-center gap-x-6 gap-y-4 p-5 sm:p-6">
+    <div className="min-w-52 flex-1">
+      <p className="font-display text-2xl font-extrabold leading-tight tracking-[-0.03em]">Do this with your own notes</p>
+      <p className="mt-1 text-muted">Upload a PDF and Backtrack builds your map, then teaches the missing piece from your own pages. No sign-up needed.</p>
     </div>
-    <Link href="/login" className="btn btn-primary">Start free <ArrowRight size={18} aria-hidden /></Link>
+    <Link href="/login" className="btn btn-primary">Start free</Link>
   </div>
 );
 
 /**
  * The public demo: one full learning cycle on a sample map. Fixed questions, no AI calls, nothing saved.
- * `intro` (the page's welcome) shows until a topic is picked; then `bar`, a slim header, gives the questions the room.
+ * `intro` (the page's welcome) sits above the topic picker; `bar` is the slim header that stays throughout.
  * `topic` starts straight on one concept (the landing page's slope example links here with it).
  */
 export function TryDiagnosis({ intro, bar, footnote, topic }: { intro?: React.ReactNode; bar?: React.ReactNode; footnote?: React.ReactNode; topic?: string | null }) {
@@ -81,9 +81,10 @@ export function TryDiagnosis({ intro, bar, footnote, topic }: { intro?: React.Re
   if (stage.kind === "lesson") {
     const { target, found, round, repeat } = stage;
     body = (
-      <div className="grid gap-5">
+      <SideBoard graph={demoGraph} mastery={before} nodeId={found.focus} path={found.focus !== target ? recoveryPath(demoGraph, found.focus, target) : undefined}>
+      <div className="grid gap-7">
         <Steps at={1} />
-        <p className="max-w-2xl text-muted">
+        <p className="max-w-2xl text-lg">
           {repeat
             ? `The ${name(found.focus)} lesson again, with the same two checks: the demo has one lesson per concept. With your own notes, Backtrack writes a fresh one.`
             : `A short lesson on ${name(found.focus)}, then two quick checks. With your own notes, the lesson is written from your pages and cites them.`}
@@ -101,6 +102,7 @@ export function TryDiagnosis({ intro, bar, footnote, topic }: { intro?: React.Re
           }}
         />
       </div>
+      </SideBoard>
     );
   } else if (stage.kind === "retest") {
     const { target, found, lesson, round } = stage;
@@ -109,9 +111,9 @@ export function TryDiagnosis({ intro, bar, footnote, topic }: { intro?: React.Re
     const recheck = !lesson.passed && found.focus !== target;
     const twice = !lesson.passed && found.focus === target;
     body = (
-      <div className="grid gap-5">
+      <div className="grid gap-7">
         <Steps at={2} />
-        <p className="max-w-2xl text-muted">
+        <p className="max-w-2xl text-lg">
           {recheck
             ? `Your ${name(found.focus)} checks were ${lesson.right} of ${lesson.total}, so first a question on ${phrase(found.focus)}, then ${phrase(target)} again.`
             : twice
@@ -164,8 +166,8 @@ export function TryDiagnosis({ intro, bar, footnote, topic }: { intro?: React.Re
     );
   } else
     body = (
-      <div className="grid gap-5">
-        <Steps at={0} />
+      <div className="grid gap-7">
+        {started && <Steps at={0} />}
         <RootCauseRunner
           key={`diagnose-${first ?? "pick"}`}
           mapId="sample"
@@ -177,6 +179,7 @@ export function TryDiagnosis({ intro, bar, footnote, topic }: { intro?: React.Re
           loadQuestions={loadSample}
           persist={false}
           continueLabel={(f) => (f ? `Learn ${f} now` : "Continue")}
+          lead={intro}
           onStart={() => setStarted(true)}
           onComplete={(r, evidence) => {
             if (!r.focus || r.kind === "clear") return;
@@ -191,8 +194,8 @@ export function TryDiagnosis({ intro, bar, footnote, topic }: { intro?: React.Re
 
   return (
     <>
-      {started || stage.kind !== "diagnose" ? bar : intro}
-      <div className="px-5 md:px-10 pt-5 pb-8 sm:py-8">
+      {bar}
+      <div className="px-5 md:px-10 pb-10 pt-6">
         {body}
         {footnote}
       </div>

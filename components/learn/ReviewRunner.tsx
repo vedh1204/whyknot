@@ -7,7 +7,7 @@ import { StudyBackup } from "@/components/learn/StudyBackup";
 import { SaveNotice, useSave } from "./SaveNotice";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { CalendarCheck, RotateCcw } from "lucide-react";
+import { RotateCcw } from "lucide-react";
 import type { MCQOut as MCQ } from "@/lib/ai/schemas";
 import { INTERVALS } from "@/lib/retention";
 import { submitReview } from "@/app/app/review/actions";
@@ -56,29 +56,26 @@ export function ReviewRunner({ due, load = fetchReview, persist = true }: { due:
 
   if (!current)
     return (
-      <div className="grid gap-4 max-w-2xl">
+      <div className="grid max-w-2xl gap-7">
         <SaveNotice retry={retry} />
-        <section className="print-card p-6" role="status">
-          <p className="flex items-center gap-2 text-sm font-semibold text-muted"><CalendarCheck size={16} aria-hidden /> All caught up</p>
-          <p className="mt-1 font-display text-3xl font-extrabold">{results.filter((r) => r.ok).length} of {results.length} still solid</p>
-        </section>
-        <ul className="card divide-y divide-line">
+        <p role="status" className="font-display text-[clamp(2rem,4vw,3rem)] font-extrabold leading-none tracking-[-0.04em]">{results.filter((r) => r.ok).length} of {results.length} still solid</p>
+        <ul className="card divide-y divide-line px-5">
           {results.map((r) => (
-            <li key={r.name} className="flex items-center gap-3 px-5 py-3">
-              <span className="dot" style={{ background: r.ok ? "var(--m-green)" : "var(--m-amber)" }} aria-hidden />
-              <span className="flex-1 font-semibold">{r.name}</span>
-              <span className="text-sm text-muted">{r.ok ? `Next check in ${r.nextDays} days` : "Slipping: back tomorrow"}</span>
+            <li key={r.name} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3.5">
+              <span className="flex-1 font-hand text-lg font-semibold">{r.name}</span>
+              <span className="text-muted">{r.ok ? `Next check in ${r.nextDays} days` : "Back tomorrow"}</span>
+              <span className="state" data-state={r.ok ? "lit" : "shaky"}>{r.ok ? "Solid" : "Slipping"}</span>
             </li>
           ))}
         </ul>
-        <Link href="/app" className="btn btn-primary justify-self-start">Back to dashboard</Link>
+        <Link href="/app" className="btn btn-primary justify-self-start">Back to today</Link>
       </div>
     );
 
   return (
-    <div className="grid gap-4 max-w-2xl">
+    <div className="grid max-w-2xl gap-6">
       <SaveNotice retry={retry} />
-      <p className="text-muted font-semibold">Check {i + 1} of {due.length} · {current.mapTitle}</p>
+      <p className="text-muted">Check {i + 1} of {due.length}, from {current.mapTitle}</p>
       {error ? (
         <div role="alert" className="card p-5 grid gap-3">
           <p className="font-semibold">{error}</p>
@@ -86,9 +83,9 @@ export function ReviewRunner({ due, load = fetchReview, persist = true }: { due:
           {persist && <StudyBackup mapId={current.mapId} nodeId={current.nodeId} mode="review" />}
         </div>
       ) : question ? (
-        <QuestionCard key={`${current.nodeId}:${i}`} label={`${current.name} · quick check`} question={question} onDone={onDone} />
+        <QuestionCard key={`${current.nodeId}:${i}`} label={current.name} question={question} onDone={onDone} />
       ) : (
-        <AIWait phase={progress} label={`Getting a question on ${current.name}…`} />
+        <AIWait phase={progress} label={`Getting a question on ${current.name}`} />
       )}
     </div>
   );

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { demoGraph } from "@/lib/demo/calculus";
-import { blockedBy, powerOf, surge } from "./power";
+import { blockedBy, cardStates, powerOf, spread, surge } from "./power";
 
 const stuck = { functions: "green", graphs: "green", algebra: "green", fractions: "gap", slope: "amber" } as const;
 const fixed = { ...stuck, fractions: "green" } as const;
@@ -58,5 +58,32 @@ describe("surge", () => {
     const s = surge(demoGraph, stuck, fixed);
     expect(s).not.toHaveProperty("limits");
     expect(s).not.toHaveProperty("graphs");
+  });
+});
+
+describe("cardStates", () => {
+  const g = {
+    nodes: ["a", "b", "c"].map((id) => ({ id, name: id, summary: "", pages: [], fromNotes: true })),
+    links: [{ source: "a", target: "b", strength: 1 }, { source: "b", target: "c", strength: 1 }],
+  };
+  it("shows a half-understood topic as shaky when nothing under it is broken", () => {
+    expect(cardStates(g, { a: "green", b: "amber" })).toEqual({ a: "lit", b: "shaky", c: "open" });
+  });
+  it("shows it as blocked when something under it is broken", () => {
+    expect(cardStates(g, { a: "gap", b: "amber" })).toEqual({ a: "broken", b: "cut", c: "cut" });
+  });
+});
+
+describe("spread", () => {
+  const g = {
+    nodes: ["a", "b", "c"].map((id) => ({ id, name: id, summary: "", pages: [], fromNotes: true })),
+    links: [{ source: "a", target: "b", strength: 1 }, { source: "b", target: "c", strength: 1 }],
+  };
+  it("runs up from a new gap, and up from a fix, in the same order", () => {
+    expect(spread(g, {}, { a: "gap" })).toEqual({ a: 0, b: 1, c: 2 });
+    expect(spread(g, { a: "gap" }, { a: "green" })).toEqual({ a: 0, b: 1, c: 2 });
+  });
+  it("is empty when nothing breaks or mends", () => {
+    expect(spread(g, {}, { a: "green" })).toEqual({});
   });
 });

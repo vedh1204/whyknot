@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createHold, glideTimings, magnet } from "./motion";
+import { createHold, glideTimings } from "./motion";
 
 describe("createHold (hold to confirm)", () => {
   beforeEach(() => vi.useFakeTimers());
@@ -74,27 +74,5 @@ describe("glideTimings (sliding tab indicator)", () => {
   it("first placement and no movement don't animate", () => {
     expect(glideTimings(null, 40)).toEqual({ left: 0, right: 0 });
     expect(glideTimings(40, 40)).toEqual({ left: 0, right: 0 });
-  });
-});
-
-describe("magnet (magnetic button)", () => {
-  const rect = { left: 100, top: 100, width: 200, height: 48 };
-
-  it("doesn't move when the pointer is at the centre", () => {
-    expect(magnet(200, 124, rect, 6)).toEqual({ x: 0, y: 0 });
-  });
-
-  // Breaks if the pull points away from the pointer.
-  it("leans towards the pointer", () => {
-    const m = magnet(220, 120, rect, 6);
-    expect(m.x).toBeGreaterThan(0);
-    expect(m.y).toBeLessThan(0);
-  });
-
-  // Breaks if a pointer at the far edge drags the button out of place.
-  it("never moves further than the limit", () => {
-    const m = magnet(300, 148, rect, 6);
-    expect(Math.abs(m.x)).toBeLessThanOrEqual(6);
-    expect(Math.abs(m.y)).toBeLessThanOrEqual(6);
   });
 });

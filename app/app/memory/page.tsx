@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Brain } from "lucide-react";
 import { PageHeader } from "@/components/shell/AppShell";
 import { requireUser } from "@/lib/auth";
 import { createServerSupabase } from "@/lib/supabase/server";
@@ -29,23 +28,19 @@ export default async function MemoryPage() {
       <PageHeader title="Memory" sub="What Backtrack has learned about how you think. It uses this to aim questions at your real mix-ups. You can delete any of it." />
       <div className="px-5 md:px-10 pb-12 grid gap-5 max-w-4xl">
         {rows.length === 0 ? (
-          <div className="card p-8 grid place-items-center gap-3 text-center">
-            <Brain size={32} aria-hidden />
-            <p className="font-semibold">Nothing yet. Run a Root Cause diagnosis and Backtrack will start remembering your mix-ups.</p>
-          </div>
+          <p className="max-w-[52ch] text-lg">Nothing yet. Answer a few questions on a topic you&apos;re stuck on and your mix-ups will be listed here.</p>
         ) : (
           <>
-            <section className="card p-5" aria-labelledby="mis-h">
-              <h2 id="mis-h" className="text-xl font-extrabold">Mix-ups to watch</h2>
-              <p className="text-sm text-muted">Seen more than once means it&apos;s a pattern, not a slip.</p>
+            <section className="card p-5 sm:p-6" aria-labelledby="mis-h">
+              <h2 id="mis-h" className="text-2xl font-extrabold">Mix-ups to watch</h2>
+              <p className="mt-1 text-muted">Seen more than once means it&apos;s a pattern, not a slip.</p>
               <ul className="mt-3 divide-y divide-line">
                 {mis.map((r) => {
                   const text = r.text.replace(/^\[[^\]]+\]\s*/, "");
                   return (
                     <li key={r.id} className="flex items-center gap-3 py-2">
-                      <span className="dot" style={{ background: r.weight >= 2 ? "var(--m-gap)" : "var(--m-amber)" }} aria-hidden />
-                      <span className="flex-1">{text}{concept(r) && <span className="text-muted"> · {concept(r)}</span>}</span>
-                      {r.weight >= 2 && <span className="chip">seen {r.weight}×</span>}
+                      <span className="flex-1">{text}{concept(r) && <span className="text-muted"> ({concept(r)})</span>}</span>
+                      {r.weight >= 2 && <span className="state" data-state="broken">Seen {r.weight} times</span>}
                       <ForgetButton id={r.id} label={text} />
                     </li>
                   );
@@ -54,16 +49,16 @@ export default async function MemoryPage() {
               </ul>
             </section>
             {strengths.length > 0 && (
-              <section className="card p-5" aria-labelledby="str-h">
-                <h2 id="str-h" className="text-xl font-extrabold">Solid ground</h2>
+              <section className="card p-5 sm:p-6" aria-labelledby="str-h">
+                <h2 id="str-h" className="text-2xl font-extrabold">Solid ground</h2>
                 <ul className="mt-3 flex flex-wrap gap-2">
-                  {strengths.map((r) => <li key={r.id} className="chip"><span className="dot bg-m-green" aria-hidden />{concept(r) ?? r.text}</li>)}
+                  {strengths.map((r) => <li key={r.id} className="state px-3 py-1.5 font-hand" data-state="lit">{concept(r) ?? r.text}</li>)}
                 </ul>
               </section>
             )}
             {sessions.length > 0 && (
-              <section className="card p-5" aria-labelledby="ses-h">
-                <h2 id="ses-h" className="text-xl font-extrabold">Recent sessions</h2>
+              <section className="card p-5 sm:p-6" aria-labelledby="ses-h">
+                <h2 id="ses-h" className="text-2xl font-extrabold">Recent sessions</h2>
                 <ul className="mt-3 grid gap-1">{sessions.map((r) => <li key={r.id} className="flex items-center gap-2"><span className="flex-1">{r.text}</span><ForgetButton id={r.id} label={r.text} /></li>)}</ul>
               </section>
             )}

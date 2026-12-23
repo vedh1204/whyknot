@@ -12,7 +12,7 @@ export function BackupChoice() {
   const enabled = useSyncExternalStore(subscribe, backupAllowed, () => false);
   return (
     <label className="flex items-start gap-2 text-xs leading-relaxed text-muted">
-      <input type="checkbox" className="mt-1 shrink-0 accent-plum" checked={enabled} onChange={e => {
+      <input type="checkbox" className="mt-1 shrink-0 accent-ink" checked={enabled} onChange={e => {
         try {
           sessionStorage.setItem("backtrack.openrouter", e.target.checked ? "yes" : "no");
           window.dispatchEvent(new Event("backtrack-backup"));

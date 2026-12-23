@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Check, Copy, Download } from "lucide-react";
 import { pilotSummary, toCSV, type RunLite } from "@/lib/pilot";
 
-const STAGE_LABEL: Record<string, string> = { pre: "Quiz 1", diagnose: "Diagnosing", lesson: "Lesson", teach: "Teach-Back", post: "Quiz 2", feedback: "Feedback", done: "Finished" };
+const STAGE_LABEL: Record<string, string> = { pre: "Quiz 1", diagnose: "Diagnosing", lesson: "Lesson", teach: "Explaining", post: "Quiz 2", feedback: "Feedback", done: "Finished" };
 
 export function PilotResults({ title, runs }: { title: string; runs: (RunLite & { stage: string })[] }) {
   const s = pilotSummary(runs);
@@ -29,12 +29,12 @@ export function PilotResults({ title, runs }: { title: string; runs: (RunLite & 
   if (!runs.length) return <p className="text-muted">No one has joined yet.</p>;
   return (
     <div className="grid gap-4">
-      <dl className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        {[["Completed", `${s.completed} / ${s.n}`], ["Before", `${s.avgPre}%`], ["After", `${s.avgPost}%`], ["Change", `${s.avgChange >= 0 ? "+" : ""}${s.avgChange} pts`]].map(([k, v]) => (
-          <div key={k} className="card p-4"><dt className="text-sm text-muted font-semibold">{k}</dt><dd className="font-display text-2xl font-extrabold">{v}</dd></div>
+      <dl className="flex flex-wrap gap-x-10 gap-y-3">
+        {[["Before", `${s.avgPre}%`], ["After", `${s.avgPost}%`], ["Change", `${s.avgChange >= 0 ? "+" : ""}${s.avgChange} points`], ["Finished", `${s.completed} of ${s.n}`]].map(([k, v]) => (
+          <div key={k}><dt className="text-muted">{k}</dt><dd className="font-display text-3xl font-extrabold tracking-[-0.03em]">{v}</dd></div>
         ))}
       </dl>
-      <div className="overflow-x-auto card">
+      <div className="overflow-x-auto border-y border-line bg-card">
         <table className="w-full text-left text-sm">
           <thead className="bg-paper-2"><tr>{["", "Quiz 1", "Quiz 2", "Change", "Root cause found", "Sure but wrong", "Diagnosis right?", "Comment", "Status"].map((h) => <th key={h} scope="col" className="px-3 py-2 font-bold">{h}</th>)}</tr></thead>
           <tbody className="divide-y divide-line">
@@ -45,7 +45,7 @@ export function PilotResults({ title, runs }: { title: string; runs: (RunLite & 
                   <th scope="row" className="px-3 py-2 font-bold">{r.participant_label}</th>
                   <td className="px-3 py-2">{r.pre ? `${r.pre.correct}/${r.pre.total}` : "–"}</td>
                   <td className="px-3 py-2">{r.post ? `${r.post.correct}/${r.post.total}` : "–"}</td>
-                  <td className={`px-3 py-2 font-bold ${ch === null ? "" : ch > 0 ? "text-[#24603a]" : ch < 0 ? "text-[#8a2443]" : ""}`}>{ch === null ? "–" : ch > 0 ? `+${ch}` : ch}</td>
+                  <td className={`px-3 py-2 font-bold ${ch === null ? "" : ch > 0 ? "text-good" : ch < 0 ? "text-bad" : ""}`}>{ch === null ? "–" : ch > 0 ? `+${ch}` : ch}</td>
                   <td className="px-3 py-2">{r.root_name ?? "–"}</td>
                   <td className="px-3 py-2">{r.confident_misconceptions.join(", ") || "–"}</td>
                   <td className="px-3 py-2">{r.feedback?.diagnosis ?? "–"}</td>
@@ -57,7 +57,7 @@ export function PilotResults({ title, runs }: { title: string; runs: (RunLite & 
           </tbody>
         </table>
       </div>
-      <div className="card p-5 grid gap-3">
+      <div className="grid gap-3 rounded bg-card pt-2">
         <h3 className="font-extrabold">Summary for the write-up</h3>
         <p>{summary}</p>
         <div className="flex flex-wrap gap-2">

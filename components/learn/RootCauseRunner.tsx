@@ -4,7 +4,7 @@ import { postAI, type AIPhase, type Report } from "@/lib/ai/progress";
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { AlertTriangle, CalendarPlus, CircleCheck, CircleHelp, Crosshair, Network, Search } from "lucide-react";
+import { CalendarPlus, Search } from "lucide-react";
 import type { Graph, Mastery } from "@/lib/graph/types";
 import { diagRound, finishRound } from "@/lib/rootcause/round";
 import { nextStep, outcome, recordAnswer, startRun, type NodeResult, type Outcome, type RCState } from "@/lib/rootcause/engine";
@@ -15,13 +15,17 @@ import { depths } from "@/lib/graph/dag";
 import { nextStepAfter } from "@/lib/flow";
 import { saveNodeResult, saveSession } from "@/app/app/map/[id]/learn-actions";
 import { createTodos } from "@/app/app/planner/actions";
-import { Map3D, type Map3DHandle } from "@/components/map/Map3D";
+import { Board, type BoardHandle } from "@/components/board/Board";
+import { STATE } from "@/components/board/labels";
+import { TornCard } from "@/components/ui/TornCard";
+import { cardStates, type CardState } from "@/lib/graph/power";
 import { AIWait } from "@/components/ui/AIWait";
 import { StudyBackup } from "@/components/learn/StudyBackup";
 import { QuestionCard, type QuestionResult } from "./QuestionCard";
 import { NextStepBar } from "./NextStepBar";
 
 type Diag = { main: MCQ; followUp: MCQ; repeatTags: string[] };
+const RESULT_TO_STATE: Record<NodeResult, CardState> = { understood: "lit", shaky: "shaky", gap: "broken" };
 const RESULT_TO_MASTERY: Record<NodeResult, Mastery> = { understood: "green", shaky: "amber", gap: "gap" };
 
 export type Diagnostic = Diag;
@@ -57,6 +61,7 @@ export function RootCauseRunner({
   continueLabel,
   allowRestart = true,
   onStart,
+  lead,
   checkFirst,
   confirm,
   summary,
@@ -83,6 +88,8 @@ export function RootCauseRunner({
   allowRestart?: boolean;
   /** Public demo: no links into an account; these actions replace the next step. */
   demoActions?: React.ReactNode;
+  /** Words above the topic picker. */
+  lead?: React.ReactNode;
   /** Called when the student picks the concept to diagnose. */
   onStart?: (target: string) => void;
   /** Concepts to check before the target: a retest after a lesson whose checks went badly. */
@@ -92,7 +99,7 @@ export function RootCauseRunner({
   /** Replaces the result card at the end (the demo's journey). Gets the finished run and every answer, in order. */
   summary?: (r: { state: RCState; attempts: Attempt[]; mastery: Record<string, Mastery> }) => React.ReactNode;
 }) {
-  // The 3D map is only shown on wide screens: don't start WebGL on phones where it's hidden.
+  // The board only shows on wide screens: don't start WebGL on phones, where it's hidden.
   const wide = useSyncExternalStore(subscribeWide, () => window.matchMedia("(min-width: 1024px)").matches, () => false);
   const name = (id: string) => graph.nodes.find((n) => n.id === id)?.name ?? id;
   // Suggest the most advanced concepts first: that's usually where students feel stuck.
@@ -114,7 +121,7 @@ export function RootCauseRunner({
   const [saveFailed, setSaveFailed] = useState(false);
   // Answers are not revealed during the diagnosis (so a follow-up isn't answered with a hint); they're shown at the end.
   const [log, setLog] = useState<{ nodeId: string; q: MCQ; r: QuestionResult }[]>([]);
-  const handle = useRef<Map3DHandle>(null);
+  const handle = useRef<BoardHandle>(null);
   const loaded = useRef(new Set<string>());
 
   const step = state && !state.done ? nextStep(state) : null;
@@ -123,10 +130,6 @@ export function RootCauseRunner({
     for (const [id, r] of Object.entries(state?.results ?? {})) m[id] = RESULT_TO_MASTERY[r];
     return m;
   }, [mastery, state]);
-
-  useEffect(() => {
-    if (state?.done && !state.root) handle.current?.fit();
-  }, [state?.done, state?.root]);
 
   // Load the questions for the concept being asked (once per concept).
   const askId = step?.nodeId ?? null;
@@ -165,11 +168,11 @@ export function RootCauseRunner({
     const next = recordAnswer(state, graph, step.nodeId, { grade: r.correct ? "correct" : "wrong", confidence: r.confidence, repeatMisconception: Boolean(tag && d?.repeatTags.includes(tag)) });
     const result = next.results[step.nodeId];
     if (result && !state.results[step.nodeId]) {
-      handle.current?.pulse(step.nodeId);
+      handle.current?.knock(step.nodeId);
       if (persist) saveNodeResult({ mapId, nodeId: step.nodeId, result, misconceptions: nodeNotes.filter((x) => x.tag) }).catch(() => setSaveFailed(true));
     }
     if (next.done && target && persist) {
-      saveSession({ mapId, text: next.root ? `Root Cause on ${name(target)} found ${name(next.root)}` : `Root Cause on ${name(target)}: no gap found` }).catch(() => setSaveFailed(true));
+      saveSession({ mapId, text: next.root ? `Diagnosis on ${name(target)} found ${name(next.root)}` : `Diagnosis on ${name(target)}: no gap found` }).catch(() => setSaveFailed(true));
     }
     setProgress(undefined);
     setState(next);
@@ -178,18 +181,22 @@ export function RootCauseRunner({
   // ---- pick a concept ----
   if (!state || !target) {
     const matches = query.trim() ? graph.nodes.filter((n) => n.name.toLowerCase().includes(query.trim().toLowerCase())).slice(0, 8) : [...graph.nodes].sort((a, b) => (levels[b.id] ?? 0) - (levels[a.id] ?? 0)).slice(0, 8);
+    const states = cardStates(graph, mastery);
     return (
-      <div className="card p-6 max-w-2xl grid gap-4">
-        <h2 className="text-2xl font-extrabold">What are you stuck on?</h2>
-        <label htmlFor="stuck" className="sr-only">Concept you are stuck on</label>
-        <input id="stuck" className="field" placeholder="e.g. chain rule" value={query} onChange={(e) => setQuery(e.target.value)} autoFocus />
-        <ul className="flex flex-wrap gap-2">
-          {matches.map((n) => (
-            <li key={n.id}><button className="chip min-h-11 px-4" onClick={() => begin(n.id)}><span className="dot" style={{ background: `var(--m-${mastery[n.id] ?? "untested"})` }} aria-hidden /> {n.name}</button></li>
-          ))}
-        </ul>
-        {matches.length === 0 && <p role="status" className="text-sm font-semibold">No matching concept. Try one word from its name.</p>}
-        <p className="text-sm text-muted">Backtrack asks a few quick questions, working down from this concept to what it builds on, until it finds where your understanding breaks.</p>
+      <div className="grid gap-x-6 gap-y-6 lg:grid-cols-[minmax(0,.62fr)_minmax(0,1fr)]">
+        <div className="grid min-w-0 content-start gap-4">
+          {lead}
+          <label htmlFor="stuck" className={lead ? "sr-only" : "text-xl font-bold"}>What are you stuck on?</label>
+          <input id="stuck" className="field text-lg" placeholder="Try: chain rule" value={query} onChange={(e) => setQuery(e.target.value)} />
+          <ul className="flex flex-wrap gap-2.5">
+            {matches.map((n) => (
+              <li key={n.id}><button className="slip min-h-12 px-4 font-hand text-lg font-semibold hover:!bg-[#eef4fd]" onClick={() => begin(n.id)}>{n.name}{mastery[n.id] && mastery[n.id] !== "untested" && <span className="sr-only">, {STATE[states[n.id]]}</span>}</button></li>
+            ))}
+          </ul>
+          {matches.length === 0 && <p role="status" className="font-semibold">No topic by that name. Try one word from it.</p>}
+          {!lead && <p className="max-w-[48ch] text-muted">You get a few quick questions, working down from that topic to what it hangs from, until one of them tears.</p>}
+        </div>
+        {wide && <div className="-mt-6 min-w-0"><Board graph={graph} mastery={mastery} onSelect={begin} height={600} label="Pick the topic you're stuck on" /></div>}
       </div>
     );
   }
@@ -199,59 +206,43 @@ export function RootCauseRunner({
   const trace = askId && !state.order.includes(askId) ? [...state.order, askId] : state.order;
   const tracking = askId ?? state.root;
   const path = tracking ? recoveryPath(graph, tracking, target) : [];
-  const caption = state.root ? `Root cause · ${name(state.root)}`
-    : step?.followUp ? `Double-checking ${name(step.nodeId)}`
-    : path.length > 1 ? `${name(path[1])} builds on ${name(path[0])}.`
-    : askId ? `Checking ${name(askId)}` : "Checks complete";
   const opened = state.root ? unlocks(graph, state.root, live) : [];
+  const liveStates = cardStates(graph, live);
   const minutes = estimateMinutes(path.length ? path : state.root ? [state.root] : [], live);
 
   return (
-    <div className="grid gap-5 lg:grid-cols-[1fr_380px]">
-      <div className="grid gap-4 content-start min-w-0">
-        <section aria-label="Diagnosis trail" className="grid min-w-0 gap-2">
-          <p className="flex items-center gap-2 text-sm font-bold text-indigo" role="status">
-            <Network size={17} className="shrink-0" aria-hidden />{caption}
-          </p>
-          <ol className="flex flex-wrap gap-x-4 gap-y-2" aria-label="Concepts checked so far">
-            {trace.map((id) => {
-              const result = state.results[id];
-              const root = id === state.root;
-              const active = id === askId;
-              const status = root ? "Root cause" : active ? step?.followUp ? "Confirming" : "Checking"
-                : result === "understood" ? id === target ? "Understood" : "Ruled out"
-                : result === "shaky" ? "Uncertain" : "Gap";
-              const Icon = root ? Crosshair : active ? Search : result === "understood" ? CircleCheck : CircleHelp;
-              return (
-                <li key={id} aria-current={active ? "step" : undefined} className="trace-item min-w-0 border-l-2 pl-2" style={{ borderColor: active ? "var(--indigo)" : `var(--m-${RESULT_TO_MASTERY[result]})` }}>
-                  <span className="block text-sm font-bold break-words">{name(id)}</span>
-                  <span key={status} className={`inline-flex items-center gap-1 text-xs font-bold ${root ? "text-[#8a2443]" : active ? "text-indigo" : result === "understood" ? "text-[#24603a]" : "text-muted"}`}>
-                    <Icon size={14} aria-hidden />{status}
-                  </span>
-                </li>
-              );
-            })}
-          </ol>
-        </section>
+    <div className="grid gap-x-8 gap-y-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+      <div className="grid min-w-0 content-start gap-7">
+        <ol className="flex flex-wrap gap-2.5" aria-label="Topics checked so far">
+          {trace.map((id) => {
+            const active = id === askId;
+            const shown = state.results[id] ? RESULT_TO_STATE[state.results[id]] : "open";
+            return (
+              <li key={id} aria-current={active ? "step" : undefined} className={`state trace-item px-3 py-1.5 font-hand ${active ? "outline-2 outline-offset-2 outline-ink" : ""}`} data-state={shown}>
+                {name(id)}<span className="sr-only">: {active ? "checking now" : STATE[shown]}</span>
+              </li>
+            );
+          })}
+        </ol>
 
-        {saveFailed && <p role="status" className="text-sm text-muted">Couldn&apos;t save your progress just now. Your results on this page are still correct.</p>}
+        {saveFailed && <p role="status" className="text-muted">Couldn&apos;t save your progress just now. Your results on this page are still correct.</p>}
         {!state.done && step && (
           <>
             {error?.id === step.nodeId && (
-              <div role="alert" className="rounded-2xl bg-m-gap/10 text-[#8a2443] p-4 font-semibold flex flex-wrap items-center gap-3">
-                <AlertTriangle size={18} aria-hidden /> <span className="flex-1">{error.message}</span>
+              <div role="alert" className="alert flex flex-wrap items-center gap-3">
+                <span className="flex-1">{error.message}</span>
                 <button className="btn btn-soft btn-sm" onClick={() => { setProgress(undefined); setError(null); setRetry((r) => r + 1); }}>Try again</button>
               </div>
             )}
             {error?.id === step.nodeId && !demoActions && <StudyBackup mapId={mapId} nodeId={step.nodeId} mode="diagnostic" />}
             {!diag[step.nodeId] ? (
               error?.id !== step.nodeId && (
-                <AIWait phase={progress} label={`Getting a question on ${name(step.nodeId)}…`} />
+                <AIWait phase={progress} label={`Getting a question on ${name(step.nodeId)}`} />
               )
             ) : (
               <QuestionCard
                 key={`${step.nodeId}-${step.followUp}`}
-                label={step.followUp ? `${name(step.nodeId)} · one more, from a different angle` : `${name(step.nodeId)} · question ${state.tested + 1}`}
+                label={step.followUp ? `${name(step.nodeId)}, once more from a different angle` : `Question ${state.tested + 1}, on ${name(step.nodeId)}`}
                 question={step.followUp ? diag[step.nodeId].followUp : diag[step.nodeId].main}
                 revealAnswer={false}
                 onDone={answer}
@@ -261,64 +252,64 @@ export function RootCauseRunner({
         )}
 
         {state.done && (
-          <div className="grid gap-4">
+          <div className="grid gap-7">
             {summary ? (
               summary({ state, mastery: live, attempts: log.map(({ nodeId, r }) => ({ nodeId, correct: r.correct, confidence: r.confidence })) })
             ) : state.root ? (
-              <section className="reveal print-card p-6 sm:p-8 rotate-[-0.4deg]" aria-labelledby="root-h">
-                <h2 id="root-h" className="font-display text-[clamp(34px,5vw,56px)] font-extrabold leading-none"><span className="block text-lg font-semibold text-muted tracking-normal mb-2">Your root cause is</span>{name(state.root)}</h2>
-                <p className="mt-3 text-lg">
-                  {state.root === target
-                    ? `The trouble is in ${name(target)} itself, not further down.`
-                    : `You're stuck on ${name(target)} because of a gap further down: ${name(state.root)}.`}
+              <section aria-labelledby="root-h">
+                <h2 id="root-h" className="text-[clamp(1.5rem,2.4vw,2rem)] font-extrabold">
+                  {state.root === target ? "The tear is right here:" : `It isn't ${name(target)}. It's what's under it:`}
+                  <span className="mt-6 block text-[clamp(2.4rem,4.4vw,3.6rem)] tracking-normal"><TornCard name={name(state.root)} /></span>
+                </h2>
+                <p className="mt-8 max-w-[54ch] text-lg">
+                  {opened.length > 0
+                    ? `Fix this and ${opened.length} more ${opened.length === 1 ? "topic opens" : "topics open"} up${minutes ? `. Roughly ${minutes} minutes of work` : ""}.`
+                    : state.root === target ? "Everything under it held up, so this is the one to work on." : "Everything under it held up, so start here."}
                 </p>
-                {opened.length > 0 && (
-                  <p className="mt-2 text-muted">Fixing it unlocks <strong className="text-ink">{opened.length}</strong> {opened.length === 1 ? "concept" : "concepts"}{minutes ? `. About ${minutes} min to get back on track (rough estimate).` : "."}</p>
-                )}
-                {(notes[state.root] ?? []).length > 0 && (
-                  <div className="mt-4 rounded-2xl bg-paper-2 p-4">
+                {(notes[state.root] ?? []).some((n) => n.text) && (
+                  <div className="mt-5 max-w-[54ch] text-lg">
                     <p className="font-bold">What your answers suggest</p>
-                    <ul className="mt-1 list-disc pl-5">{[...new Map((notes[state.root] ?? []).map((n) => [n.tag, n.text])).values()].map((t) => <li key={t}>{t}</li>)}</ul>
+                    <ul className="mt-1 list-disc pl-5">{[...new Map((notes[state.root] ?? []).filter((n) => n.text).map((n) => [n.tag, n.text])).values()].map((t) => <li key={t}>{t}</li>)}</ul>
                   </div>
                 )}
               </section>
             ) : out?.kind === "slip" ? (
-              <section className="reveal print-card p-6 sm:p-8 rotate-[-0.4deg]" aria-labelledby="root-h">
-                <h2 id="root-h" className="font-display text-[clamp(30px,4.4vw,48px)] font-extrabold leading-none"><span className="block text-lg font-semibold text-muted tracking-normal mb-2">Most likely weak spot, not confirmed</span>{name(out.nodeId)}</h2>
-                <p className="mt-3 text-lg">You got one question on {name(out.nodeId)} wrong and the next one right, and everything Backtrack checked underneath it held up. That looks like a slip rather than a missing foundation. A short lesson is the quickest way to find out.</p>
+              <section aria-labelledby="root-h" className="max-w-[56ch] text-lg">
+                <h2 id="root-h" className="text-[clamp(1.9rem,3.4vw,2.75rem)] font-extrabold">Probably a slip on {name(out.nodeId)}</h2>
+                <p className="mt-4">You got one question on it wrong and the next one right, and everything underneath held up. That looks like a slip, not a missing foundation. A short lesson is the quickest way to be sure.</p>
               </section>
             ) : out?.kind === "unsure" ? (
-              <section className="reveal card p-6" aria-labelledby="root-h">
-                <h2 id="root-h" className="text-2xl font-extrabold">No gap found, but you weren&apos;t sure</h2>
-                <p className="mt-2">Every answer was right, but you weren&apos;t sure about {out.nodeIds.map(name).join(", ")}. That&apos;s uncertainty, not a weakness Backtrack can confirm. Explaining it in your own words is a quick way to check.</p>
+              <section aria-labelledby="root-h" className="max-w-[56ch] text-lg">
+                <h2 id="root-h" className="text-[clamp(1.9rem,3.4vw,2.75rem)] font-extrabold">No gap found, but you weren&apos;t sure</h2>
+                <p className="mt-4">Every answer was right, but you weren&apos;t sure about {out.nodeIds.map(name).join(", ")}. Explaining it in your own words is a quick way to find out.</p>
               </section>
             ) : (
-              <section className="reveal card p-6" aria-labelledby="root-h">
-                <h2 id="root-h" className="text-2xl font-extrabold">No gap found</h2>
-                <p className="mt-2">You answered {name(target)} correctly and confidently. If it still feels hard, try Teach-Back to explain it in your own words.</p>
+              <section aria-labelledby="root-h" className="max-w-[56ch] text-lg">
+                <h2 id="root-h" className="text-[clamp(1.9rem,3.4vw,2.75rem)] font-extrabold">Nothing torn here</h2>
+                <p className="mt-4">You answered {name(target)} correctly, and you were sure. If it still feels hard, try explaining it in your own words.</p>
               </section>
             )}
 
             {state.confidentMisconceptions.length > 0 && (
-              <div className="rounded-2xl border-2 border-m-gap/40 bg-m-gap/5 p-4">
-                <p className="font-bold flex items-center gap-2"><AlertTriangle size={18} className="text-m-gap" aria-hidden /> You were sure, but wrong, about {state.confidentMisconceptions.map(name).join(", ")}</p>
-                <p className="text-sm text-muted mt-1">Confident mistakes are the most important to fix: they feel right, so they don&apos;t get questioned.</p>
+              <div className="sticky-note p-5">
+                <p className="font-bold">You were sure, but wrong, about {state.confidentMisconceptions.map(name).join(", ")}</p>
+                <p className="mt-1">These matter most. They feel right, so nobody goes back to check them.</p>
               </div>
             )}
 
             {log.length > 0 && (
-              <details className="card p-5">
-                <summary className="cursor-pointer font-extrabold text-lg min-h-11 flex items-center">Check your answers ({log.filter((x) => x.r.correct).length} of {log.length} right)</summary>
-                <ol className="mt-3 grid gap-4">
+              <details className="card px-5 py-3">
+                <summary className="flex min-h-11 cursor-pointer items-center text-lg font-bold">Your answers ({log.filter((x) => x.r.correct).length} of {log.length} right)</summary>
+                <ol className="mb-3 mt-2 grid divide-y divide-line">
                   {log.map(({ nodeId, q, r }, i) => (
-                    <li key={i} className="grid gap-1">
-                      <p className="text-sm font-bold text-muted">{name(nodeId)}</p>
-                      <p className="font-semibold whitespace-pre-line">{q.prompt}</p>
-                      <p className={r.correct ? "text-[#24603a] font-semibold" : "text-[#8a2443] font-semibold"}>
-                        {r.correct ? "✓" : "✗"} You chose: {r.chosen.text}{r.confidence === "sure" ? " (sure)" : r.confidence === "guess" ? " (guessing)" : " (not sure)"}
+                    <li key={i} className="grid gap-1 py-4">
+                      <p className="text-muted">{name(nodeId)}</p>
+                      <p className="whitespace-pre-line font-semibold">{q.prompt}</p>
+                      <p className={r.correct ? "font-semibold text-good" : "font-semibold text-bad"}>
+                        {r.correct ? "Right" : "Wrong"}{r.confidence === "sure" ? ", and you were sure" : r.confidence === "guess" ? ", and you were guessing" : ", and you weren't sure"}: {r.chosen.text}
                       </p>
-                      {!r.correct && <p>Answer: <strong>{q.options.find((o) => o.correct)?.text}</strong>{r.chosen.misconception ? <span className="text-muted"> · Your choice usually comes from thinking: {r.chosen.misconception}</span> : null}</p>}
-                      <p className="text-muted text-sm">{q.explanation}</p>
+                      {!r.correct && <p>The answer is <strong>{q.options.find((o) => o.correct)?.text}</strong>. {r.chosen.misconception && <span className="text-muted">People who pick yours usually think: {r.chosen.misconception}</span>}</p>}
+                      <p className="text-ink-2">{q.explanation}</p>
                     </li>
                   ))}
                 </ol>
@@ -327,7 +318,7 @@ export function RootCauseRunner({
 
             {onComplete && (focus || !demoActions) ? (
               <button
-                className="btn btn-primary justify-self-start"
+                className="btn btn-primary min-h-14 justify-self-start px-8 text-lg"
                 onClick={() =>
                   onComplete({
                     target,
@@ -345,24 +336,23 @@ export function RootCauseRunner({
             ) : (
             <>
             {path.length > 1 && (
-              <section className="card p-5" aria-labelledby="path-h">
-                <h3 id="path-h" className="text-xl font-extrabold">Your way back</h3>
-                <ol className="mt-3 flex flex-wrap items-center gap-2">
-                  {path.map((id, i) => (
-                    <li key={id} className="flex items-center gap-2">
-                      {demoActions ? (
-                        <span className="chip min-h-10 px-3"><span className="dot" style={{ background: `var(--m-${live[id] ?? "untested"})` }} aria-hidden /> {i + 1}. {name(id)}</span>
-                      ) : (
-                        <Link href={`/app/map/${mapId}/lesson?node=${encodeURIComponent(id)}&target=${encodeURIComponent(target)}`} className="chip min-h-10 px-3">
-                          <span className="dot" style={{ background: `var(--m-${live[id] ?? "untested"})` }} aria-hidden /> {i + 1}. {name(id)}
-                        </Link>
-                      )}
-                      {i < path.length - 1 && <span aria-hidden>→</span>}
-                    </li>
-                  ))}
+              <section aria-labelledby="path-h">
+                <h3 id="path-h" className="text-2xl font-extrabold">Your way back</h3>
+                <ol className="mt-4 flex flex-wrap items-center gap-y-3">
+                  {path.map((id, i) => {
+                    const card = <>{i + 1}. {name(id)}</>;
+                    const look = "state inline-flex min-h-11 items-center px-3.5 font-hand";
+                    return (
+                      <li key={id} className="flex items-center">
+                        {i > 0 && <span className="h-1 w-7 bg-pin" aria-hidden />}
+                        {demoActions ? <span className={look} data-state={liveStates[id]}>{card}</span>
+                          : <Link href={`/app/map/${mapId}/lesson?node=${encodeURIComponent(id)}&target=${encodeURIComponent(target)}`} className={look} data-state={liveStates[id]}>{card}</Link>}
+                      </li>
+                    );
+                  })}
                 </ol>
                 {!demoActions && <div className="mt-4 flex flex-wrap gap-2">
-                  <Link href={`/app/map/${mapId}?root=${encodeURIComponent(state.root!)}&target=${encodeURIComponent(target)}`} className="btn btn-ghost btn-sm"><Network size={16} aria-hidden /> See before and after on the map</Link>
+                  <Link href={`/app/map/${mapId}?root=${encodeURIComponent(state.root!)}&target=${encodeURIComponent(target)}`} className="btn btn-ghost btn-sm">See before and after on the map</Link>
                   <button
                     className="btn btn-ghost btn-sm"
                     disabled={planned}
@@ -382,9 +372,9 @@ export function RootCauseRunner({
             )}
 
             {demoActions ? demoActions : state.root ? (
-              <NextStepBar mapId={mapId} step={nextStepAfter({ kind: "rootcause", root: state.root })} nodeName={name(state.root)} target={target} note="A short lesson built from your own notes." />
+              <NextStepBar mapId={mapId} step={nextStepAfter({ kind: "rootcause", root: state.root })} nodeName={name(state.root)} target={target} note="A short lesson written from your own notes." />
             ) : out?.kind === "slip" ? (
-              <NextStepBar mapId={mapId} step={{ feature: "lesson", nodeId: out.nodeId }} nodeName={name(out.nodeId)} target={target} note="A short lesson built from your own notes, with three quick checks." />
+              <NextStepBar mapId={mapId} step={{ feature: "lesson", nodeId: out.nodeId }} nodeName={name(out.nodeId)} target={target} note="A short lesson written from your own notes, with three quick checks." />
             ) : (
               <NextStepBar mapId={mapId} step={{ feature: "teachback", nodeId: out?.kind === "unsure" ? out.nodeIds[0] : target }} nodeName={name(out?.kind === "unsure" ? out.nodeIds[0] : target)} />
             )}
@@ -397,12 +387,13 @@ export function RootCauseRunner({
         )}
       </div>
 
-      <div className="hidden lg:block">
-        <div className="sticky top-6">
-          {wide && <Map3D handleRef={handle} nodes={graph.nodes} links={graph.links} mastery={live} selectedId={tracking} follow={tracking} highlight={path.length ? path : trace} height={460} />}
-          <p className="mt-2 text-sm text-muted">{state.done ? "The map shows what your answers confirmed." : "The ring follows each check. Mint lines trace the route back to your topic."}</p>
+      {wide && (
+        <div className="-mt-4 min-w-0">
+          <div className="sticky top-4">
+            <Board handleRef={handle} graph={graph} mastery={live} selected={tracking} path={path.length ? path : trace} height={620} label="Your map, updating as you answer" />
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

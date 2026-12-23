@@ -1,10 +1,10 @@
 import * as THREE from "three";
-import { pinboard, type Point } from "@/lib/graph/pinboard";
-import type { Power } from "@/lib/graph/power";
+import { boardHeight, pinboard, type Point } from "@/lib/graph/pinboard";
+import type { CardState } from "@/lib/graph/power";
 import { Rope, mend } from "@/lib/graph/rope";
 import type { Graph } from "@/lib/graph/types";
 import { STATE } from "./labels";
-import type { Look } from "./looks";
+import { LOOK } from "./looks";
 import { BLEED, seeded, sheet, tape, yarn, type Part } from "./paper";
 
 const STEP = 230; // ms between one topic changing and the next one below it
@@ -14,6 +14,7 @@ const PIN_FROM_TOP = 9;
 const THICK = 2.1; // the yarn's radius
 const PAD = { x: 26, top: 34, bottom: 44 };
 const FOV = 26;
+const PHONE = 480;
 
 type Spring = { x: number; v: number; to: number };
 type Card = {
@@ -26,8 +27,8 @@ type Card = {
   halves: Record<Part, THREE.Mesh<THREE.BufferGeometry, THREE.MeshLambertMaterial>>;
   strips: THREE.Mesh[];
   button: HTMLButtonElement;
-  state: Power;
-  shown: Power | null;
+  state: CardState;
+  shown: CardState | null;
   torn: boolean; // has been ripped at some point, so it shows as two halves
   swing: Spring;
   lift: Spring;
@@ -44,9 +45,10 @@ type String3 = {
   mended: boolean;
   ink: THREE.MeshLambertMaterial;
   limp: Spring;
+  mark: Spring; // on the path back
 };
 
-export type SceneOptions = { reduce: boolean; font: string; look: Look; onSelect: (id: string) => void; onLost: () => void };
+export type SceneOptions = { reduce: boolean; font: string; room: number | null; onSelect: (id: string) => void; onLost: () => void };
 
 const spring = (x: number): Spring => ({ x, v: 0, to: x });
 function pull(s: Spring, dt: number, stiff: number, drag: number): boolean {
@@ -76,10 +78,12 @@ export class BoardScene {
   private size = { w: 0, h: 0 };
   private card = { w: 0, h: 0 };
   private sharp = Math.min(window.devicePixelRatio || 1, 2);
-  private power: Record<string, Power> = {};
+  private power: Record<string, CardState> = {};
   private selected: string | null = null;
   private events: { at: number; run: () => void }[] = [];
-  private limp: THREE.Color;
+  private limp = new THREE.Color(LOOK.limp);
+  private marked = new THREE.Color(LOOK.mark);
+  private path = new Set<string>();
   private yaw = spring(0);
   private pitch = spring(0);
   private raf = 0;
@@ -92,7 +96,6 @@ export class BoardScene {
   private watch: (ResizeObserver | IntersectionObserver)[] = [];
 
   constructor(private host: HTMLElement, private graph: Graph, private opts: SceneOptions) {
-    this.limp = new THREE.Color(opts.look.limp);
     this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     this.renderer.setPixelRatio(this.sharp);
     this.renderer.shadowMap.enabled = true;
@@ -109,7 +112,7 @@ export class BoardScene {
     this.sun.shadow.bias = -0.0006;
     this.sun.shadow.normalBias = 1.2;
     // Only the shadow is drawn: the wall itself is the page.
-    this.wall = new THREE.Mesh(this.keep(new THREE.PlaneGeometry(1, 1)), this.keep(new THREE.ShadowMaterial({ color: opts.look.shadow, opacity: 0.42 })));
+    this.wall = new THREE.Mesh(this.keep(new THREE.PlaneGeometry(1, 1)), this.keep(new THREE.ShadowMaterial({ color: LOOK.shadow, opacity: 0.42 })));
     this.wall.receiveShadow = true;
     this.scene.add(this.wall, this.sun, this.sun.target, new THREE.HemisphereLight("#ffffff", "#efe6dc", 1.42));
 
@@ -141,27 +144,35 @@ export class BoardScene {
     this.opts.onLost();
   };
 
-  /** The biggest cards that fit. On a narrow screen the board sets its own height and the page scrolls. */
+  /** The biggest cards that fit. When even small ones don't, or on a phone, the board gets taller and the page scrolls. */
   private plan(w: number, h: number) {
     const across = w - PAD.x * 2;
-    if (w < 600) {
-      const card = { w: Math.min(150, (across * 0.93) / 3), h: 0 };
-      card.h = card.w * 0.8;
-      return { card, ...pinboard(this.graph, across, card) };
-    }
-    for (let wide = 178; ; wide -= 4) {
-      const card = { w: wide, h: wide * 0.67 };
-      const board = pinboard(this.graph, across, card);
-      if (wide <= 104 || board.height <= h - PAD.top - PAD.bottom) return { card, ...board };
-    }
+    const phone = w < PHONE;
+    const card = { w: phone ? Math.min(150, (across * 0.93) / 3) : 178, h: 0 };
+    const size = () => (card.h = card.w * (phone ? 0.8 : 0.67));
+    size();
+    if (!phone)
+      while (card.w > 106 && boardHeight(this.graph, across, card) > h - PAD.top - PAD.bottom) {
+        card.w -= 4;
+        size();
+      }
+    return { card, ...pinboard(this.graph, across, card) };
+  }
+
+  /** How tall the board should be when its topics fit. Without one it fills whatever holds it. */
+  setRoom(height: number | null): void {
+    this.opts.room = height;
+    const r = this.host.getBoundingClientRect();
+    this.resize(r.width, r.height);
   }
 
   private resize(w: number, h: number) {
     if (w < 2 || h < 2) return;
-    const board = this.plan(w, h);
+    const board = this.plan(w, this.opts.room ?? h);
     const need = Math.ceil(board.height + PAD.top + PAD.bottom);
-    if (w < 600 && Math.abs(need - h) > 1) {
-      this.host.style.height = `${need}px`; // comes back through the observer
+    const tall = w < PHONE ? need : Math.max(need, this.opts.room ?? h);
+    if (Math.abs(tall - h) > 1) {
+      this.host.style.height = `${tall}px`; // comes back through the observer
       return;
     }
     this.size = { w, h };
@@ -184,10 +195,10 @@ export class BoardScene {
     const drop = PAD.top + Math.max(0, (this.size.h - PAD.top - PAD.bottom - height) / 2);
     const face = this.make(bent(w + BLEED * 2, h + BLEED * 2, h * 0.085));
     const strip = this.make(new THREE.PlaneGeometry(w * 0.38, w * 0.125));
-    const stick = this.make(new THREE.MeshLambertMaterial({ map: this.picture("tape", () => tape(3, this.opts.look.tape)), transparent: true, depthWrite: false }));
+    const stick = this.make(new THREE.MeshLambertMaterial({ map: this.picture("tape", () => tape(3, LOOK.tape)), transparent: true, depthWrite: false }));
     const head = this.make(new THREE.SphereGeometry(5.6, 24, 16));
     const neck = this.make(new THREE.CylinderGeometry(1.1, 1.1, 14, 8).rotateX(Math.PI / 2));
-    const plastic = this.make(new THREE.MeshStandardMaterial({ color: this.opts.look.pin, roughness: 0.42 }));
+    const plastic = this.make(new THREE.MeshStandardMaterial({ color: LOOK.pin, roughness: 0.42 }));
 
     const order = [...this.graph.nodes].sort((a, b) => at[a.id].y - at[b.id].y || at[a.id].x - at[b.id].x);
     order.forEach((n, i) => {
@@ -234,7 +245,7 @@ export class BoardScene {
       this.cards.set(n.id, { id: n.id, home, side, tilt, group, spin, halves, strips, button, state: "open", shown: null, torn: false, swing: spring(tilt), lift: spring(0), rip: spring(0), tape: spring(0), turn: 1 });
     });
 
-    const twist = this.picture("yarn", () => yarn(this.opts.look.string, this.opts.look.strand));
+    const twist = this.picture("yarn", () => yarn(LOOK.string, LOOK.strand));
     const knotShape = this.make(new THREE.TorusKnotGeometry(4.2, 2, 48, 8, 2, 3));
     for (const l of this.graph.links) {
       const [a, b] = [this.cards.get(l.source), this.cards.get(l.target)];
@@ -245,12 +256,13 @@ export class BoardScene {
       const knot = new THREE.Mesh(knotShape, ink);
       knot.castShadow = true;
       this.scene.add(knot);
-      this.strings.push({ source: l.source, target: l.target, ropes: [new Rope(a.home, b.home, gapOf(a, b) * TAUT)], tubes, knot, mended: false, ink, limp: spring(0) });
+      this.strings.push({ source: l.source, target: l.target, ropes: [new Rope(a.home, b.home, gapOf(a, b) * TAUT)], tubes, knot, mended: false, ink, limp: spring(0), mark: spring(0) });
     }
     // A rebuilt board (a resized window) shows where things stand, without replaying how they got there.
     this.events = [];
     this.apply(true);
     this.select(this.selected);
+    this.trace([...this.path], true);
   }
 
   private picture(key: string, paint: () => THREE.Texture): THREE.Texture {
@@ -260,7 +272,7 @@ export class BoardScene {
   }
 
   /** `steps`: when the change spreads, how many topics it passes before it reaches each one. */
-  setPower(next: Record<string, Power>, steps: Record<string, number> = {}, delay = 0): void {
+  setPower(next: Record<string, CardState>, steps: Record<string, number> = {}, delay = 0): void {
     this.power = next;
     if (!this.cards.size) return;
     // Anything still on its way from an earlier change lands first.
@@ -287,7 +299,7 @@ export class BoardScene {
     this.play();
   }
 
-  private setCard(c: Card, state: Power, instant = false) {
+  private setCard(c: Card, state: CardState, instant = false) {
     const name = this.graph.nodes.find((n) => n.id === c.id)!.name;
     c.button.textContent = `${name}: ${STATE[state]}`;
     const changed = c.state !== state || c.shown === null;
@@ -314,7 +326,7 @@ export class BoardScene {
       m.visible = (part === "whole") !== c.torn;
       if (!m.visible) continue;
       const { w, h } = this.card;
-      const map = this.picture(`${c.id}/${c.state}/${part}/${Math.round(w)}`, () => sheet({ id: c.id, name: n.name, w, h, font: this.opts.font, paper: this.opts.look.paper[c.state] }, c.state, part, this.sharp * 1.5));
+      const map = this.picture(`${c.id}/${c.state}/${part}/${Math.round(w)}`, () => sheet({ id: c.id, name: n.name, w, h, font: this.opts.font, paper: LOOK.paper[c.state], loose: !n.fromNotes }, c.state, part, this.sharp * 1.5));
       if (m.material.map !== map) {
         const first = !m.material.map;
         m.material.map = map;
@@ -323,7 +335,7 @@ export class BoardScene {
     }
   }
 
-  private setString(s: String3, from: Power, instant = false) {
+  private setString(s: String3, from: CardState, instant = false) {
     const [a, b] = [this.cards.get(s.source)!, this.cards.get(s.target)!];
     const whole = gapOf(a, b);
     s.limp.to = from === "cut" || from === "broken" ? 1 : 0;
@@ -356,6 +368,24 @@ export class BoardScene {
       if (this.opts.reduce) c.lift.x = c.lift.to;
       c.button.setAttribute("aria-pressed", String(c.id === id));
     }
+    this.play();
+  }
+
+  /** Colours the string between the topics on a path. */
+  trace(ids: string[], instant = false): void {
+    this.path = new Set(ids);
+    for (const s of this.strings) {
+      s.mark.to = this.path.has(s.source) && this.path.has(s.target) ? 1 : 0;
+      if (instant) s.mark.x = s.mark.to;
+    }
+    this.play();
+  }
+
+  /** A knock on one card, to show where something just happened. */
+  knock(id: string): void {
+    const c = this.cards.get(id);
+    if (!c || this.opts.reduce) return;
+    c.swing.v += c.side * 2.6;
     this.play();
   }
 
@@ -453,7 +483,8 @@ export class BoardScene {
     this.owed -= steps / 120;
     for (const s of this.strings) {
       move(s.limp, 60, 14);
-      s.ink.color.set("#ffffff").lerp(this.limp, s.limp.x);
+      move(s.mark, 60, 14);
+      s.ink.color.set("#ffffff").lerp(this.limp, s.limp.x).lerp(this.marked, s.mark.x);
       for (const r of s.ropes) {
         if (r.still) continue;
         busy = true;
@@ -491,8 +522,10 @@ export class BoardScene {
     const [stays, slips] = c.side < 0 ? [left, right] : [right, left];
     stays.position.set(base.x + c.side * 2.5 * c.rip.x, base.y, 0);
     stays.rotation.z = -c.side * 0.035 * c.rip.x;
-    slips.position.set(base.x - c.side * w * 0.055 * c.rip.x, base.y - w * 0.085 * c.rip.x, 0.6 + 3 * c.rip.x);
-    slips.rotation.z = c.side * 0.15 * c.rip.x;
+    slips.position.set(base.x - c.side * w * 0.1 * c.rip.x, base.y - w * 0.085 * c.rip.x, 0.6 + 3 * c.rip.x);
+    slips.rotation.z = c.side * 0.09 * c.rip.x;
+    // The right half carries the pale core, which tucks under the left one when the card is taped shut.
+    right.position.z = left.position.z - 1;
     c.strips.forEach((m, k) => {
       const on = THREE.MathUtils.clamp(c.tape.x * 1.5 - k * 0.5, 0, 1.2);
       m.visible = on > 0.02;

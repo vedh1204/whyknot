@@ -2,35 +2,27 @@
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Boxes, Hand, List, Maximize2, Minimize2, Scan, Rotate3D, Sparkles, X } from "lucide-react";
+import { LayoutGrid, List, Maximize2, Minimize2, X } from "lucide-react";
 import type { Graph, Mastery } from "@/lib/graph/types";
 import { afterFixing, estimateMinutes, recoveryPath, unlocks } from "@/lib/graph/unlock";
+import { cardStates } from "@/lib/graph/power";
 import { addTopics } from "@/app/app/subjects/actions";
-import { MASTERY_LABEL } from "@/lib/mastery";
-import { Map3D, type Map3DHandle } from "./Map3D";
-import { MapList } from "./MapList";
+import { Board } from "@/components/board/Board";
+import { STATE } from "@/components/board/labels";
+import { TopicList } from "@/components/board/TopicList";
 import { NodePanel } from "./NodePanel";
 import { Legend } from "./Legend";
 import { Segmented } from "@/components/ui/Segmented";
-import { levelsOf, startsAsList } from "@/lib/graph/layout";
 
-function prefersList(): boolean {
-  if (typeof window === "undefined") return false;
-  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.dataset.motion === "reduce";
-  let webgl = false;
+function canDraw(): boolean {
   try {
     const c = document.createElement("canvas");
-    webgl = Boolean(c.getContext("webgl2") || c.getContext("webgl"));
+    return Boolean(c.getContext("webgl2") || c.getContext("webgl"));
   } catch {
-    webgl = false;
+    return false;
   }
-  return reduce || !webgl;
 }
-const subscribe = (cb: () => void) => {
-  const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-  mq.addEventListener("change", cb);
-  return () => mq.removeEventListener("change", cb);
-};
+const noop = () => () => {};
 const NARROW = "(max-width: 639px)";
 const subscribeNarrow = (cb: () => void) => {
   const mq = window.matchMedia(NARROW);
@@ -47,6 +39,7 @@ export function MapView({
   missingTopicIds,
   root,
   target,
+  pick = null,
 }: {
   mapId: string;
   subjectId: string;
@@ -56,22 +49,21 @@ export function MapView({
   missingTopicIds: string[];
   root?: string | null;
   target?: string | null;
+  /** A card to open with. */
+  pick?: string | null;
 }) {
   const router = useRouter();
   const frame = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLDivElement>(null);
   const expand = useRef<HTMLButtonElement>(null);
   const [full, setFull] = useState(false);
-  const [height, setHeight] = useState(560);
+  const [height, setHeight] = useState(640);
   const [miss, setMiss] = useState(false);
-  const handle = useRef<Map3DHandle>(null);
-  const autoList = useSyncExternalStore(subscribe, prefersList, () => false);
+  const drawn = useSyncExternalStore(noop, canDraw, () => true);
   const narrow = useSyncExternalStore(subscribeNarrow, () => window.matchMedia(NARROW).matches, () => false);
-  const crowded = useMemo(() => levelsOf(graph.nodes, graph.links).widest >= 4, [graph]);
-  const [view, setView] = useState<"3d" | "list" | null>(null);
-  const [dragMode, setDragMode] = useState<"pan" | "rotate">("pan");
-  const mode = view ?? (autoList || startsAsList({ crowded, narrow }) ? "list" : "3d");
-  const [selected, setSelected] = useState<string | null>(null);
+  const [view, setView] = useState<"board" | "list" | null>(null);
+  const mode = drawn ? view ?? "board" : "list";
+  const [selected, setSelected] = useState<string | null>(pick && graph.nodes.some((n) => n.id === pick) ? pick : null);
   const [query, setQuery] = useState("");
   const [after, setAfter] = useState(false);
   const [toast, setToast] = useState(isNew && missingTopicIds.length > 0);
@@ -84,15 +76,15 @@ export function MapView({
   const minutes = estimateMinutes(path.length ? path : rootOk ? [rootOk] : [], mastery);
 
   const shownMastery = useMemo(() => (after && rootOk ? afterFixing(mastery, rootOk) : mastery), [after, rootOk, mastery]);
-  const highlight = after && rootOk ? [rootOk, ...opened] : path.length ? path : null;
+  const states = useMemo(() => cardStates(graph, mastery), [graph, mastery]);
   // The details panel shows the view the map shows, and says when that's the After preview rather than now.
   const panelNote =
     !after || !rootOk || !selected
       ? null
       : selected === rootOk
-        ? `After view: as if ${name(rootOk)} were fixed. Right now it's marked ${MASTERY_LABEL[mastery[rootOk] ?? "untested"]}.`
+        ? `This is how it looks with ${name(rootOk)} fixed. Right now it's marked ${STATE[states[rootOk]].toLowerCase()}.`
         : opened.includes(selected)
-          ? `After view: unlocked once ${name(rootOk)} is fixed.`
+          ? `This opens up once ${name(rootOk)} is fixed.`
           : null;
 
   useEffect(() => {
@@ -103,6 +95,7 @@ export function MapView({
 
   useEffect(() => {
     if (!full || !canvas.current) return;
+    const before = 640;
     const observer = new ResizeObserver(([entry]) => setHeight(Math.max(180, Math.floor(entry.contentRect.height))));
     observer.observe(canvas.current);
     const previous = document.body.style.overflow;
@@ -123,6 +116,7 @@ export function MapView({
     document.addEventListener("keydown", escape);
     return () => {
       observer.disconnect();
+      setHeight(before);
       document.body.style.overflow = previous;
       outside.forEach((el) => { el.inert = false; });
       document.removeEventListener("keydown", escape);
@@ -148,7 +142,6 @@ export function MapView({
   function select(id: string) {
     setMiss(false);
     setSelected(id);
-    handle.current?.flyTo(id);
   }
 
   function search(e: React.FormEvent) {
@@ -160,14 +153,21 @@ export function MapView({
     else setMiss(true);
   }
 
+  const seg = {
+    className: "slip p-1",
+    itemClass: "inline-flex min-h-11 items-center gap-1.5 px-4 font-bold",
+    activeClass: "bg-tape text-ink",
+    idleClass: "text-ink-2",
+    indicatorClass: "bg-tape",
+  };
+
   return (
-    <div className="grid gap-4">
+    <div className="grid gap-5">
       {toast && (
-        <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-mint px-4 py-3" role="status">
-          <Sparkles size={18} aria-hidden />
-          <p className="flex-1 font-semibold">Your map has {graph.nodes.length} concepts. Add the {missingTopicIds.length} new ones to your topic checklist?</p>
+        <div className="sticky-note flex flex-wrap items-center gap-3 px-5 py-3" role="status">
+          <p className="flex-1 font-semibold">Your map has {graph.nodes.length} topics. Add the {missingTopicIds.length} new ones to your checklist?</p>
           <button
-            className="btn btn-soft btn-sm bg-card" disabled={adding}
+            className="btn btn-soft btn-sm" disabled={adding}
             onClick={() =>
               start(async () => {
                 await addTopics(subjectId, missingTopicIds.map(name), missingTopicIds);
@@ -176,114 +176,77 @@ export function MapView({
               })
             }
           >
-            {adding ? "Adding…" : "Add as topics"}
+            {adding ? "Adding…" : "Add to checklist"}
           </button>
-          <button className="grid place-items-center size-10 rounded-full hover:bg-mint-dark/40" onClick={() => setToast(false)} aria-label="Dismiss"><X size={18} aria-hidden /></button>
+          <button className="grid size-11 place-items-center rounded hover:bg-ink/10" onClick={() => setToast(false)} aria-label="Dismiss"><X size={18} aria-hidden /></button>
         </div>
       )}
 
       {rootOk && (
-        <div className="rounded-2xl bg-sand text-ink p-4 sm:p-5 flex flex-wrap items-center gap-4">
-          <div className="flex-1 min-w-60">
-            <p className="font-display text-xl font-extrabold">
-              Fixing <span className="text-indigo">{name(rootOk)}</span> unlocks {opened.length} {opened.length === 1 ? "concept" : "concepts"}
+        <div className="flex flex-wrap items-center gap-x-8 gap-y-4">
+          <div className="min-w-60 flex-1">
+            <p className="font-display text-2xl font-extrabold leading-tight tracking-[-0.03em]">
+              {after ? `With ${name(rootOk)} fixed, ${opened.length} more ${opened.length === 1 ? "topic opens" : "topics open"} up.` : `Fixing ${name(rootOk)} frees ${opened.length} ${opened.length === 1 ? "topic" : "topics"}.`}
             </p>
-            <p className="text-muted text-sm mt-1">
-              {opened.slice(0, 4).map(name).join(", ")}
-              {opened.length > 4 ? ` and ${opened.length - 4} more` : ""}
-              {minutes ? ` · about ${minutes} min to get back on track (rough estimate)` : ""}
-            </p>
+            {minutes > 0 && <p className="mt-1 text-muted">Roughly {minutes} minutes of work{target ? `, following the red string to ${name(target)}` : ""}.</p>}
           </div>
           <Segmented
             label="Before or after fixing it"
-            options={[
-              { value: "now", label: "Now" },
-              { value: "after", label: "After" },
-            ]}
+            options={[{ value: "now", label: "Now" }, { value: "after", label: "Once fixed" }]}
             value={after ? "after" : "now"}
             onChange={(v) => setAfter(v === "after")}
-            className="rounded-xl bg-ink/5 p-1"
-            itemClass="min-h-11 px-4 rounded-lg text-sm font-bold"
-            activeClass="bg-mint text-ink"
-            indicatorClass="bg-mint"
+            {...seg}
           />
         </div>
       )}
 
-      <div ref={frame} className={full ? "map-full" : "grid min-w-0 gap-4"}>
-      <div className="map-tools grid sm:flex flex-wrap items-center gap-1.5 sm:gap-2">
-        <form onSubmit={search} className="flex gap-2 flex-1 min-w-0 sm:min-w-[14rem]" role="search">
-          <label htmlFor="map-search" className="sr-only">Find a concept</label>
-          <input id="map-search" list="map-concepts" className="field min-w-0 flex-1" placeholder="Find a concept" value={query} onChange={(e) => { setQuery(e.target.value); setMiss(false); }} />
-          <datalist id="map-concepts">{graph.nodes.map((n) => <option key={n.id} value={n.name} />)}</datalist>
-          <button className="btn btn-soft shrink-0">Find</button>
-        </form>
-        <Segmented
-          label="Map view"
-          options={[
-            { value: "3d", label: <><Boxes size={16} aria-hidden /> 3D</> },
-            { value: "list", label: <><List size={16} aria-hidden /> List</> },
-          ]}
-          value={mode}
-          onChange={setView}
-          className="rounded-xl bg-paper-2 p-1"
-          itemClass="min-h-11 px-4 rounded-lg text-sm font-bold inline-flex items-center gap-1.5"
-          activeClass="bg-card text-ink shadow-[0_1px_2px_#2a1f1a1f] ring-1 ring-ink/10"
-          idleClass="text-ink-2"
-          indicatorClass="bg-card shadow-[0_1px_2px_#2a1f1a1f] ring-1 ring-ink/10"
-        />
-        {mode === "3d" && (
-          <div className="flex items-center gap-1">
-            <Segmented
-              label="Drag map to"
-              options={[
-                { value: "pan", label: <><Hand size={16} aria-hidden /> Pan</> },
-                { value: "rotate", label: <><Rotate3D size={16} aria-hidden /> Rotate</> },
-              ]}
-              value={dragMode}
-              onChange={setDragMode}
-              className="rounded-xl bg-paper-2 p-1"
-              itemClass="min-h-11 px-2 sm:px-3 rounded-lg text-sm font-bold inline-flex items-center gap-1.5"
-              activeClass="bg-card text-ink shadow-[0_1px_2px_#2a1f1a1f] ring-1 ring-ink/10"
-              idleClass="text-ink-2"
-              indicatorClass="bg-card shadow-[0_1px_2px_#2a1f1a1f] ring-1 ring-ink/10"
-            />
-            <button className="grid place-items-center size-11 rounded-full bg-paper-2" onClick={() => handle.current?.fit()} aria-label="Show the whole map" title="Show the whole map"><Scan size={18} aria-hidden /></button>
+      <div ref={frame} className={full ? "map-full" : "grid min-w-0 gap-3"}>
+        <div className="flex flex-wrap items-center gap-2">
+          <form onSubmit={search} className="flex min-w-0 flex-1 basis-56 gap-2 sm:max-w-md" role="search">
+            <label htmlFor="map-search" className="sr-only">Find a topic</label>
+            <input id="map-search" list="map-concepts" className="field min-w-0 flex-1" placeholder="Find a topic" value={query} onChange={(e) => { setQuery(e.target.value); setMiss(false); }} />
+            <datalist id="map-concepts">{graph.nodes.map((n) => <option key={n.id} value={n.name} />)}</datalist>
+            <button className="btn btn-soft shrink-0">Find</button>
+          </form>
+          <div className="flex items-center gap-2 sm:ml-auto">
+            {drawn && (
+              <Segmented
+                label="Map view"
+                options={[
+                  { value: "board", label: <><LayoutGrid size={16} aria-hidden /> Board</> },
+                  { value: "list", label: <><List size={16} aria-hidden /> List</> },
+                ]}
+                value={mode}
+                onChange={setView}
+                {...seg}
+              />
+            )}
+            <button ref={expand} className="slip grid size-[52px] place-items-center" onClick={toggleFullscreen}
+              aria-label={full ? "Exit fullscreen" : "Open fullscreen"} title={full ? "Exit fullscreen" : "Open fullscreen"}>
+              {full ? <Minimize2 size={18} aria-hidden /> : <Maximize2 size={18} aria-hidden />}
+            </button>
           </div>
-        )}
-        <button ref={expand} className="map-expand grid place-items-center size-11 rounded-full bg-paper-2" onClick={toggleFullscreen}
-          aria-label={full ? "Exit fullscreen" : "Open fullscreen"} title={full ? "Exit fullscreen" : "Open fullscreen"}>
-          {full ? <Minimize2 size={18} aria-hidden /> : <Maximize2 size={18} aria-hidden />}
-        </button>
-        {miss && <p role="status" className="w-full text-sm font-semibold text-muted">No matching concept. Try a shorter name or browse the list.</p>}
-      </div>
-
-      {/* The concept panel sits beside the map from 1280 px; below that it opens as a sheet, so the map keeps the full width. */}
-      <div className={full ? `map-full-body ${selected ? "xl:grid-cols-[1fr_340px]" : ""}` : "grid gap-4 xl:grid-cols-[1fr_340px]"}>
-        <div ref={canvas} className={full ? "min-h-0 min-w-0 overflow-auto" : "min-w-0"}>
-          {mode === "3d" ? (
-            <>
-              <Map3D height={full ? height : 560} handleRef={handle} dragMode={dragMode} nodes={graph.nodes} links={graph.links} mastery={shownMastery} selectedId={selected} highlight={highlight} onSelect={select} />
-              {!full && <p className="mt-2 text-sm text-muted">
-                {dragMode === "pan" ? "Drag to move. Shift-drag to rotate." : "Drag to rotate. Shift-drag to move."} Scroll or pinch to zoom. Tap a concept to open it.
-              </p>}
-            </>
-          ) : (
-            <div className="card p-5">
-              <MapList graph={graph} mastery={shownMastery} selectedId={selected} highlight={highlight} onSelect={setSelected} />
-            </div>
-          )}
-          {!full && <div className="mt-3"><Legend /></div>}
+          {miss && <p role="status" className="w-full font-semibold">No topic by that name. Try a shorter one, or browse the list.</p>}
         </div>
-        {selected ? (
-          <NodePanel mapId={mapId} graph={graph} nodeId={selected} mastery={shownMastery} note={panelNote} onSelect={select} onClose={() => setSelected(null)} />
-        ) : !full && (
-          <aside className="card p-5 content-start gap-2 hidden xl:grid">
-            <h2 className="text-xl font-extrabold">Pick a concept</h2>
-            <p className="text-muted">Click any concept to see what it needs first, then let Backtrack find out why it isn&apos;t clicking.</p>
-          </aside>
-        )}
-      </div>
+
+        {/* The topic's sheet sits beside the board from 1280 px; below that it slides up from the bottom, so the board keeps the full width. */}
+        <div className={full ? `map-full-body ${selected ? "xl:grid-cols-[minmax(0,1fr)_350px]" : ""}` : `grid gap-6 ${selected ? "xl:grid-cols-[minmax(0,1fr)_350px]" : ""}`}>
+          <div ref={canvas} className={full ? "min-h-0 min-w-0 overflow-auto" : "min-w-0"}>
+            {mode === "board" ? (
+              <div className={narrow ? "-mx-5" : "md:-mx-6"}>
+                <Board graph={graph} mastery={shownMastery} selected={selected} path={path} onSelect={select} height={height} />
+              </div>
+            ) : (
+              <div className="card max-w-3xl p-5 sm:p-7">
+                <TopicList graph={graph} mastery={shownMastery} selected={selected} path={path} onSelect={select} />
+              </div>
+            )}
+          </div>
+          {selected && (
+            <NodePanel mapId={mapId} graph={graph} nodeId={selected} mastery={shownMastery} note={panelNote} onSelect={select} onClose={() => setSelected(null)} />
+          )}
+        </div>
+        {!full && <Legend />}
       </div>
     </div>
   );

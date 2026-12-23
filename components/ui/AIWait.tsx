@@ -5,7 +5,7 @@ import { Lightbulb, LoaderCircle } from "lucide-react";
 import type { AIPhase } from "@/lib/ai/progress";
 
 const messages: Partial<Record<AIPhase, string>> = {
-  cache: "Looking for a saved result…",
+  cache: "Looking for a saved result",
   cached: "Found a matching result.",
   checking: "Checking the response…",
   correcting: "The answer needs a correction. Asking again…",
@@ -34,9 +34,9 @@ export function AIWait({ label, phase, compact = false }: { label: string; phase
   }, []);
   const text = phase && messages[phase] || label;
   return (
-    <div className={compact ? "grid gap-3" : "card grid gap-5 p-5 sm:p-7 max-w-2xl"}>
+    <div className={compact ? "grid gap-3" : "card grid max-w-2xl gap-5 p-6 sm:p-7"}>
       <div className="flex items-center gap-3">
-        <LoaderCircle className="animate-spin shrink-0 text-indigo" size={19} aria-hidden />
+        <LoaderCircle className="animate-spin shrink-0" size={19} aria-hidden />
         <p key={text} role="status" className="build-label font-bold">{text}</p>
         {elapsed >= 5 && <span aria-hidden className="text-sm tabular-nums text-muted ml-auto">{elapsed}s</span>}
       </div>

@@ -6,8 +6,8 @@ import { demoGraph, demoMastery } from "@/lib/demo/calculus";
 export default function DevMap() {
   if (process.env.NODE_ENV === "production") notFound();
   return (
-    <main id="main" className="p-6 bg-paper min-h-dvh">
+    <div className="px-5 md:px-10 py-6">
       <MapView mapId="demo" subjectId="demo" graph={demoGraph} mastery={demoMastery} isNew={false} missingTopicIds={[]} root="fractions" target="chain-rule" />
-    </main>
+    </div>
   );
 }
