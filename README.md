@@ -55,7 +55,7 @@ Upload a PDF or paste notes. Explore the connections in 3D or switch to a list. 
 
 ### See what a class is missing
 
-Open **Class**, choose one of your maps and share the six-character code. Students enter it at `/join`, without a name or email, and each runs a diagnosis on the topic they're stuck on. You see how many are held up at the same foundation, the class as one map, and totals for every topic. Results appear once three students have finished. The server never sends one student's result to the teacher's browser, and the [database rules](supabase/migrations/0003_classes.sql) block reading it directly.
+Open **Class**, choose one of your maps and share the six-character code. Students enter it at `/join`, without a name or email, and each runs a diagnosis on the topic they're stuck on. You see how many are held up at the same foundation, the class as one map, and totals for every topic. Results appear once three students have finished. The server never sends one student's result to the teacher's browser, and the [database rules](supabase/migrations/0003_classes.sql) block reading it directly. The class shares one set of questions per topic, written from the teacher's notes, so a full class doesn't use up the free AI limit on questions.
 
 [See a made-up class](http://localhost:3000/try/class) without an account.
 

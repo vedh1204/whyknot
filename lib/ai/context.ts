@@ -1,4 +1,6 @@
 import "server-only";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { createAdminSupabase } from "@/lib/supabase/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { prerequisitesOf } from "@/lib/graph/dag";
 import { pickPages } from "@/lib/pdf/pages";
@@ -17,7 +19,15 @@ export type NodeContext = {
 
 /** Everything a prompt about one concept needs. Only the signed-in user's own map (RLS). */
 export async function loadNodeContext(mapId: string, nodeId: string): Promise<NodeContext | null> {
-  const supabase = await createServerSupabase();
+  return load(await createServerSupabase(), mapId, nodeId, true);
+}
+
+/** The same for a teacher's map, for questions the whole class gets. Nobody's mistakes go in, the teacher's included. */
+export async function loadSharedContext(mapId: string, nodeId: string): Promise<NodeContext | null> {
+  return load(createAdminSupabase(), mapId, nodeId, false);
+}
+
+async function load(supabase: SupabaseClient, mapId: string, nodeId: string, personal: boolean): Promise<NodeContext | null> {
   const { data: map } = await supabase.from("maps").select("id, subject_id, title, nodes, links, created_at").eq("id", mapId).maybeSingle();
   if (!map) return null;
   const m = map as MapRow;
@@ -26,7 +36,7 @@ export async function loadNodeContext(mapId: string, nodeId: string): Promise<No
 
   const [{ data: materials }, { data: mems }] = await Promise.all([
     node.pages.length ? supabase.from("materials").select("text").eq("subject_id", m.subject_id).order("created_at") : Promise.resolve({ data: [] as { text: string }[] }),
-    supabase.from("memories").select("text, weight").eq("map_id", mapId).eq("node_id", nodeId).eq("kind", "misconception").order("weight", { ascending: false }).limit(5),
+    !personal ? Promise.resolve({ data: [] as { text: string; weight: number }[] }) : supabase.from("memories").select("text, weight").eq("map_id", mapId).eq("node_id", nodeId).eq("kind", "misconception").order("weight", { ascending: false }).limit(5),
   ]);
   const notes = (materials ?? []).map((x) => x.text).join("\n\n");
   const graph = { nodes: m.nodes, links: m.links };

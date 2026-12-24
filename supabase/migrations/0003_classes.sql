@@ -23,6 +23,7 @@ create table if not exists public.class_members (
   created_at timestamptz not null default now(),
   unique (class_id, user_id)
 );
+create index if not exists class_members_map on public.class_members(map_id);
 
 alter table public.classes enable row level security;
 alter table public.class_members enable row level security;

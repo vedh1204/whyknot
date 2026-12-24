@@ -130,6 +130,12 @@ function failure(model: string, e: unknown) {
   return "api";
 }
 
+/** An earlier answer, if there is one and it still passes the checks. */
+export async function readCache<T>(key: string, schema: z.ZodType<T>): Promise<T | undefined> {
+  const hit = await (await deps()).store.cacheGet(key);
+  return hit === undefined ? undefined : schema.safeParse(hit).data;
+}
+
 /** Cache and fresh results must pass the same structural and feature-specific checks. */
 export async function callJSON<T>(opts: {
   userId: string;
@@ -147,13 +153,10 @@ export async function callJSON<T>(opts: {
   const d = await deps();
   if (opts.cacheKey) {
     opts.report?.("cache");
-    const hit = await d.store.cacheGet(opts.cacheKey);
+    const hit = await readCache(opts.cacheKey, opts.schema);
     if (hit !== undefined) {
-      const ok = opts.schema.safeParse(hit);
-      if (ok.success) {
-        opts.report?.("cached");
-        return ok.data;
-      }
+      opts.report?.("cached");
+      return hit;
     }
   }
 

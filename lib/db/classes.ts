@@ -37,3 +37,10 @@ export async function classMembers(classId: string): Promise<Member[]> {
     mastery: Object.fromEntries((r.maps?.mastery ?? []).map((m) => [m.node_id, m.state])),
   }));
 }
+
+/** The teacher's map behind a student's class copy, or null for any other map. */
+export async function classMapFor(mapId: string): Promise<string | null> {
+  const { data, error } = await createAdminSupabase().from("class_members").select("classes(map_id)").eq("map_id", mapId).limit(1).maybeSingle();
+  if (error) console.warn("Class lookup failed; writing this student's own questions"); // slower, but it still works
+  return (data?.classes as unknown as { map_id: string } | null | undefined)?.map_id ?? null;
+}
