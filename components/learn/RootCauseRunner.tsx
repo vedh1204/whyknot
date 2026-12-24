@@ -61,6 +61,7 @@ export function RootCauseRunner({
   continueLabel,
   allowRestart = true,
   onStart,
+  onFinish,
   lead,
   checkFirst,
   confirm,
@@ -92,6 +93,8 @@ export function RootCauseRunner({
   lead?: React.ReactNode;
   /** Called when the student picks the concept to diagnose. */
   onStart?: (target: string) => void;
+  /** Called as soon as a diagnosis ends, while its result is still on screen. */
+  onFinish?: (r: { target: string; root: string | null }) => void;
   /** Concepts to check before the target: a retest after a lesson whose checks went badly. */
   checkFirst?: string[];
   /** Concepts that need two right, sure answers: the target, after a lesson on it whose checks failed. */
@@ -171,6 +174,7 @@ export function RootCauseRunner({
       handle.current?.knock(step.nodeId);
       if (persist) saveNodeResult({ mapId, nodeId: step.nodeId, result, misconceptions: nodeNotes.filter((x) => x.tag) }).catch(() => setSaveFailed(true));
     }
+    if (next.done && target) onFinish?.({ target, root: next.root });
     if (next.done && target && persist) {
       saveSession({ mapId, text: next.root ? `Diagnosis on ${name(target)} found ${name(next.root)}` : `Diagnosis on ${name(target)}: no gap found` }).catch(() => setSaveFailed(true));
     }

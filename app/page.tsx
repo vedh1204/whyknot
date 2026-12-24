@@ -15,6 +15,7 @@ const FAQ = [
   { q: "What happens to my notes?", a: "Your PDF is stored in a private folder only your account can read. The text is sent to Google's Gemini AI to build the map and the questions. Don't upload anything with personal details." },
   { q: "Can the AI be wrong?", a: "Yes. Lessons cite the page of your notes they come from so you can check. The diagnosis questions are multiple choice, marked against a fixed answer key the moment you pick." },
   { q: "Do I need an account?", a: "No. Start as a guest; add an email later in Settings if you want to keep your work across devices." },
+  { q: "How would I know it helps?", a: "Run a study. Students take a short quiz, use Backtrack, then take a matched quiz with different questions. Both are marked against an answer key, never by the AI, and every result is shown, including the ones where it didn't help." },
   { q: "Does it work in Hindi?", a: "Menus and speech input switch to Hindi in Settings. The AI answers in the language of your notes." },
 ];
 
@@ -85,9 +86,10 @@ export default function Home() {
             </div>
           </div>
           <div className="sticky-note rotate-[1.2deg] self-start p-7 sm:p-8">
-            <h2 className="text-3xl font-extrabold">Test it on your own class</h2>
-            <p className="mt-4 leading-relaxed">Backtrack has a study mode built in. Students join with a code and no name, take a short quiz, use Backtrack, then take a matched quiz with different questions.</p>
-            <p className="mt-3 leading-relaxed">Every result is shown, including the ones where it didn&apos;t help. The quizzes are marked automatically, never by the AI.</p>
+            <h2 className="text-3xl font-extrabold">See what your whole class is missing</h2>
+            <p className="mt-4 leading-relaxed">Put a code on the board. Students join without a name and each finds their own gap. You see which gaps they share, on one map, so you know what to teach first.</p>
+            <p className="mt-3 leading-relaxed">You get totals, never who got what.</p>
+            <Link href="/try/class" className="btn btn-primary mt-5">See a made-up class</Link>
           </div>
         </div>
         <TornEdge bottom />

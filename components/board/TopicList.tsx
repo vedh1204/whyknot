@@ -4,10 +4,10 @@ import { useMemo } from "react";
 import type { Graph, Mastery } from "@/lib/graph/types";
 import { cardStates } from "@/lib/graph/power";
 import { depths } from "@/lib/graph/dag";
-import { STATE } from "./labels";
+import { STATE, type StateWords } from "./labels";
 
 /** The same map as a list, foundations first: for anyone who can't use 3D or would rather read. */
-export function TopicList({ graph, mastery, selected, path, onSelect }: { graph: Graph; mastery: Record<string, Mastery>; selected?: string | null; path?: string[] | null; onSelect?: (id: string) => void }) {
+export function TopicList({ graph, mastery, selected, path, onSelect, words = STATE }: { words?: StateWords; graph: Graph; mastery: Record<string, Mastery>; selected?: string | null; path?: string[] | null; onSelect?: (id: string) => void }) {
   const levels = useMemo(() => {
     const d = depths(graph);
     const max = Math.max(0, ...Object.values(d));
@@ -33,7 +33,7 @@ export function TopicList({ graph, mastery, selected, path, onSelect }: { graph:
                       {path?.includes(n.id) && <span className="sr-only">, on your way back</span>}
                     </span>
                     {!n.fromNotes && <span className="text-sm text-muted">Not in your notes</span>}
-                    <span className="state" data-state={states[n.id]}>{STATE[states[n.id]]}</span>
+                    <span className="state" data-state={states[n.id]}>{words[states[n.id]]}</span>
                   </button>
                 </li>
               );

@@ -36,6 +36,7 @@ export function Hero() {
           <Wordmark />
           <nav aria-label="Main" className="flex items-center gap-5 font-semibold">
             <a href="#how" className="inline-flex min-h-11 items-center underline-offset-4 hover:underline max-sm:hidden">How it works</a>
+            <Link href="/join" className="inline-flex min-h-11 items-center underline-offset-4 hover:underline">Join a class</Link>
             <Link href="/login" className="inline-flex min-h-11 items-center underline-offset-4 hover:underline">Sign in</Link>
           </nav>
         </header>

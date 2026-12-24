@@ -82,4 +82,34 @@ do $$ begin
   else raise exception 'FAIL: participant can read pilots'; end if;
 end $$;
 
+-- Class view: only the server can see who is in a class, and a class can only be made from your own map.
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
+insert into public.classes (id, map_id, title, code) values ('00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-0000000000d1', 'Class', 'RLSCL1');
+reset role;
+insert into public.class_members (class_id, user_id, root_node, finished_at) values ('00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-00000000000b', 'fractions', now());
+set local role authenticated;
+do $$ begin
+  if (select count(*) from public.classes) = 1 then raise notice 'PASS: teacher sees own class';
+  else raise exception 'FAIL: teacher cannot see own class'; end if;
+  if (select count(*) from public.class_members) = 0 then raise notice 'PASS: teacher cannot read individual results';
+  else raise exception 'FAIL: teacher can read individual results'; end if;
+end $$;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true);
+do $$ begin
+  if (select count(*) from public.classes) = 0 then raise notice 'PASS: student cannot read classes directly';
+  else raise exception 'FAIL: student can read classes'; end if;
+  if (select count(*) from public.class_members) = 0 then raise notice 'PASS: student cannot read class members';
+  else raise exception 'FAIL: student can read class members'; end if;
+  begin
+    insert into public.class_members (class_id, user_id) values ('00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-00000000000b');
+    raise exception 'FAIL: student can write class members directly';
+  exception when insufficient_privilege then raise notice 'PASS: student cannot write class members directly';
+  end;
+  begin
+    insert into public.classes (map_id, title, code) values ('00000000-0000-0000-0000-0000000000d1', 'Stolen', 'RLSCL2');
+    raise exception 'FAIL: a class can be made from someone else''s map';
+  exception when insufficient_privilege then raise notice 'PASS: a class can only be made from your own map';
+  end;
+end $$;
+
 rollback;

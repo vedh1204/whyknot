@@ -50,8 +50,14 @@ Upload a PDF or paste notes. Explore the connections in 3D or switch to a list. 
 
 1. **Trace a mistake.** Choose **Why am I stuck on this?** to start a Root Cause diagnosis. If you already have a worked solution, **Mistake X-ray** can trace a photo of your work to the first step that went wrong.
 2. **Rebuild the missing skill.** Read a short lesson with a worked example and three checks. Follow the page references back to your PDF to verify the explanation.
-3. **Explain it back.** In **Teach-Back**, type or speak an explanation to an AI classmate, review what you missed, and ask follow-up questions. In **Find the Flaw**, spot a planted mistake in someone else's solution.
+3. **Explain it back.** In **Teach it back**, type or speak an explanation to an AI classmate, review what you missed, and ask follow-up questions. In **Spot the mistake**, find a planted mistake in someone else's solution.
 4. **Check what sticks.** Quick checks revisit mastered concepts after 1, 3, 7 and 14 days. Review or delete recurring mix-ups in **Memory**, and plan study tasks and exam dates in **Planner**.
+
+### See what a class is missing
+
+Open **Class**, choose one of your maps and share the six-character code. Students enter it at `/join`, without a name or email, and each runs a diagnosis on the topic they're stuck on. You see how many are held up at the same foundation, the class as one map, and totals for every topic. Results appear once three students have finished. The server never sends one student's result to the teacher's browser, and the [database rules](supabase/migrations/0003_classes.sql) block reading it directly.
+
+[See a made-up class](http://localhost:3000/try/class) without an account.
 
 ### Run a classroom pilot
 
@@ -70,7 +76,7 @@ Open [localhost:3000/try](http://localhost:3000/try). The calculus demo uses [bu
 
 ### Enable uploads, saved progress and AI features
 
-1. Create a Supabase project. Enable email/password sign-in and anonymous sign-ins for guest and pilot sessions. Email confirmation can stay enabled.
+1. Create a Supabase project. Enable email/password sign-in and anonymous sign-ins for guest, class and pilot sessions. Before a whole class joins at once, raise the anonymous sign-in limit under **Authentication > Rate Limits**. Email confirmation can stay enabled.
 2. Copy [`.env.example`](.env.example) to `.env.local` in the repository root. In PowerShell, run `Copy-Item .env.example .env.local`. On macOS or Linux, run `cp .env.example .env.local`.
 3. Fill in the following values. Keep `.env.local` out of Git.
 
@@ -82,10 +88,10 @@ Open [localhost:3000/try](http://localhost:3000/try). The calculus demo uses [bu
 | `SUPABASE_DB_URL` | Postgres session pooler connection string for the database setup script |
 | `GEMINI_API_KEY` | Server-side API key from [Google AI Studio](https://aistudio.google.com/) |
 
-Apply both migrations in order to the new database, then run the row-level security checks. The checks roll back their test data.
+Apply the migrations in order to the new database, then run the row-level security checks. The checks roll back their test data.
 
 ```sh
-node scripts/db-apply.mjs supabase/migrations/0001_init.sql supabase/migrations/0002_v3.sql
+node scripts/db-apply.mjs supabase/migrations/0001_init.sql supabase/migrations/0002_v3.sql supabase/migrations/0003_classes.sql
 node scripts/db-apply.mjs supabase/tests/rls.sql
 ```
 
@@ -104,7 +110,7 @@ Backtrack uses Next.js 16 App Router, React 19, TypeScript and Tailwind CSS 4. V
 
 ### Data and privacy
 
-Supabase stores PDFs in a private bucket and uses row-level security to restrict access. Backtrack sends relevant note text to Gemini for generation. An optional OpenRouter backup requires `OPENROUTER_API_KEY` and user opt-in. Pilot copies include extracted text, so check the notes for personal details before sharing a pilot.
+Supabase stores PDFs in a private bucket and uses row-level security to restrict access. Backtrack sends relevant note text to Gemini for generation. An optional OpenRouter backup requires `OPENROUTER_API_KEY` and user opt-in. Class and pilot copies include extracted text, so check the notes for personal details before sharing a code.
 
 ### Development checks
 

@@ -3,7 +3,7 @@ import { boardHeight, pinboard, type Point } from "@/lib/graph/pinboard";
 import type { CardState } from "@/lib/graph/power";
 import { Rope, mend } from "@/lib/graph/rope";
 import type { Graph } from "@/lib/graph/types";
-import { STATE } from "./labels";
+import type { StateWords } from "./labels";
 import { LOOK } from "./looks";
 import { BLEED, seeded, sheet, tape, yarn, type Part } from "./paper";
 
@@ -48,7 +48,7 @@ type String3 = {
   mark: Spring; // on the path back
 };
 
-export type SceneOptions = { reduce: boolean; font: string; room: number | null; onSelect: (id: string) => void; onLost: () => void };
+export type SceneOptions = { words: StateWords; reduce: boolean; font: string; room: number | null; onSelect: (id: string) => void; onLost: () => void };
 
 const spring = (x: number): Spring => ({ x, v: 0, to: x });
 function pull(s: Spring, dt: number, stiff: number, drag: number): boolean {
@@ -301,7 +301,7 @@ export class BoardScene {
 
   private setCard(c: Card, state: CardState, instant = false) {
     const name = this.graph.nodes.find((n) => n.id === c.id)!.name;
-    c.button.textContent = `${name}: ${STATE[state]}`;
+    c.button.textContent = `${name}: ${this.opts.words[state]}`;
     const changed = c.state !== state || c.shown === null;
     if (state === "broken") c.torn = true;
     c.state = state;

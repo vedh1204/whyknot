@@ -30,6 +30,7 @@ export default function DevRootCause() {
         recentGreen={["functions"]}
         initialTarget="chain-rule"
         persist={false}
+        onFinish={(r) => console.log("finished", JSON.stringify(r))}
         loadQuestions={async (_m, id) => {
           await new Promise((r) => setTimeout(r, 300));
           return sample(id);

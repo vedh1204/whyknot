@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useRef } from "react";
-import { LayoutDashboard, BookOpen, CalendarDays, Brain, FlaskConical, Settings, Menu, ScanLine, X } from "lucide-react";
+import { LayoutDashboard, BookOpen, CalendarDays, Brain, FlaskConical, Users, Settings, Menu, ScanLine, X } from "lucide-react";
 import { Wordmark } from "@/components/brand/Logo";
 import { useLang } from "@/components/providers/LangProvider";
 
@@ -15,6 +15,7 @@ const NAV: NavItem[] = [
   { href: "/app/planner", en: "Planner", hi: "योजना", icon: CalendarDays },
   { href: "/app/memory", en: "Memory", hi: "याददाश्त", icon: Brain },
   { href: "/app/xray", en: "Mistake X-ray", hi: "गलती एक्स-रे", icon: ScanLine },
+  { href: "/app/class", en: "Class", hi: "कक्षा", icon: Users },
   { href: "/app/pilot", en: "Pilot study", hi: "पायलट अध्ययन", icon: FlaskConical },
   { href: "/app/settings", en: "Settings", hi: "सेटिंग्स", icon: Settings },
 ];

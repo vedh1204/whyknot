@@ -30,12 +30,12 @@ export async function updateRun(runId: string, patch: Partial<{ stage: Stage; pr
  * Copies the organiser's map (and the extracted note text it was built from, never the uploaded files)
  * into a participant's guest account, so every feature runs on their own copy.
  */
-export async function copyMapForUser(mapId: string, userId: string, title: string): Promise<string> {
+export async function copyMapForUser(mapId: string, userId: string, title: string, kind: "Pilot" | "Class" = "Pilot"): Promise<string> {
   const admin = createAdminSupabase();
   const { data: map, error } = await admin.from("maps").select("id, subject_id, title, nodes, links").eq("id", mapId).single();
   if (error || !map) throw error ?? new Error("Map not found");
   const m = map as MapRow;
-  const { data: subject, error: sErr } = await admin.from("subjects").insert({ user_id: userId, name: `Pilot: ${title}`.slice(0, 80) }).select("id").single();
+  const { data: subject, error: sErr } = await admin.from("subjects").insert({ user_id: userId, name: `${kind}: ${title}`.slice(0, 80) }).select("id").single();
   if (sErr) throw sErr;
   const { data: mats } = await admin.from("materials").select("filename, text, pages, content_hash").eq("subject_id", m.subject_id);
   if (mats?.length) await admin.from("materials").insert(mats.map((x) => ({ ...x, user_id: userId, subject_id: subject.id, storage_path: null })));

@@ -5,6 +5,7 @@ import { reducedMotion, watchMotion } from "@/components/ui/reduced-motion";
 import { cardStates, spread } from "@/lib/graph/power";
 import type { Graph, Mastery } from "@/lib/graph/types";
 import type { BoardScene } from "./BoardScene";
+import { STATE, type StateWords } from "./labels";
 import { TopicList } from "./TopicList";
 
 export type BoardHandle = { knock(id: string): void };
@@ -22,12 +23,14 @@ type Props = {
   /** The height to fill. A map with too many topics for it makes the board taller. Left out, it fills its container on wide screens. */
   height?: number;
   label?: string;
+  /** What each colour is called. A module constant: a new object would rebuild the board. */
+  words?: StateWords;
 };
 
 const NONE: string[] = [];
 
 /** The concept map as cards on a wall, in 3D. Where 3D can't run, the same topics as a list. */
-export function Board({ graph, mastery, intro, selected = null, path, onSelect, handleRef, height, label = "Concept map" }: Props) {
+export function Board({ graph, mastery, intro, selected = null, path, onSelect, handleRef, height, label = "Concept map", words = STATE }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const scene = useRef<BoardScene | null>(null);
   const live = useRef({ mastery, intro, selected, path, onSelect, height });
@@ -53,7 +56,7 @@ export function Board({ graph, mastery, intro, selected = null, path, onSelect, 
     Promise.all([import("./BoardScene"), document.fonts.load(`650 18px ${font}`).catch(() => [])])
       .then(([{ BoardScene }]) => {
         if (gone) return;
-        made = new BoardScene(el, graph, { reduce, font: `${font}, "Noto Sans Devanagari Variable", sans-serif`, room: live.current.height ?? null, onSelect: (id) => live.current.onSelect?.(id), onLost: () => setNo3D(true) });
+        made = new BoardScene(el, graph, { words, reduce, font: `${font}, "Noto Sans Devanagari Variable", sans-serif`, room: live.current.height ?? null, onSelect: (id) => live.current.onSelect?.(id), onLost: () => setNo3D(true) });
         const now = live.current;
         const first = shown.current === null && !reduce ? now.intro : undefined;
         shown.current = first ?? now.mastery;
@@ -84,7 +87,7 @@ export function Board({ graph, mastery, intro, selected = null, path, onSelect, 
       made?.dispose();
       setReady(false);
     };
-  }, [graph, reduce, no3D]);
+  }, [graph, reduce, no3D, words]);
 
   useEffect(() => {
     if (!scene.current || !shown.current || shown.current === mastery) return;
@@ -98,7 +101,7 @@ export function Board({ graph, mastery, intro, selected = null, path, onSelect, 
   if (no3D)
     return (
       <section className="card m-5 p-5" aria-label={label}>
-        <TopicList graph={graph} mastery={mastery} selected={selected} path={path} onSelect={onSelect} />
+        <TopicList graph={graph} mastery={mastery} selected={selected} path={path} onSelect={onSelect} words={words} />
       </section>
     );
   return (
