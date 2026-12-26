@@ -1,6 +1,6 @@
-# Backtrack design system
+# WhyKnot design system
 
-Read this before changing any screen. Backtrack is a calm field notebook for students: beige paper, near-black ink, mint for the one action on a screen, indigo for emphasis. It should look hand-made and quiet, never like a generic AI-built app. Values here match `app/globals.css`; if they ever differ, the code wins and this file gets fixed.
+Read this before changing any screen. WhyKnot is a calm field notebook for students: beige paper, near-black ink, mint for the one action on a screen, indigo for emphasis. It should look hand-made and quiet, never like a generic AI-built app. Values here match `app/globals.css`; if they ever differ, the code wins and this file gets fixed.
 
 ## Colour
 

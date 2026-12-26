@@ -1,4 +1,4 @@
--- Backtrack v3: server-only AI usage, retention reviews, pilot mode.
+-- WhyKnot v3: server-only AI usage, retention reviews, pilot mode.
 -- Safe to run more than once.
 
 -- 1. AI usage is server-only (students must not be able to reset their own daily count).

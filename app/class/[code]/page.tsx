@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: "Your class", robots: { index: false 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
     <main id="main" className="mx-auto min-h-dvh max-w-[1440px]">
-      <header className="px-5 pt-5 md:px-10"><Link href="/" aria-label="Backtrack home" className="inline-flex min-h-11 items-center"><Wordmark /></Link></header>
+      <header className="px-5 pt-5 md:px-10"><Link href="/" aria-label="WhyKnot home" className="inline-flex min-h-11 items-center"><Wordmark /></Link></header>
       <div className="px-5 py-8 md:px-10">{children}</div>
     </main>
   );
@@ -36,7 +36,7 @@ export default async function StudentClassPage({ params, searchParams }: { param
         <Shell>
           <section className="card max-w-xl p-6 sm:p-8">
             <h1 className="text-3xl font-extrabold">This class is closed</h1>
-            <p className="mt-3 text-lg">Your teacher has stopped new students joining. You can still try Backtrack on sample notes.</p>
+            <p className="mt-3 text-lg">Your teacher has stopped new students joining. You can still try WhyKnot on sample notes.</p>
             <Link href="/try" className="btn btn-primary mt-5">Try a live diagnosis</Link>
           </section>
         </Shell>

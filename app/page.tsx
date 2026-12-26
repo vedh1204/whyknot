@@ -6,16 +6,16 @@ import { TornCard } from "@/components/ui/TornCard";
 import { TornEdge } from "@/components/ui/TornEdge";
 
 export const metadata: Metadata = {
-  title: "Backtrack: find the gap behind the gap",
-  description: "Drop in your notes. Backtrack builds a 3D map of how the ideas connect, then finds the missing foundation behind the topic you're stuck on.",
+  title: "WhyKnot: ask why, find the knot",
+  description: "Drop in your notes. WhyKnot builds a 3D map of how the ideas connect, then finds the missing foundation behind the topic you're stuck on.",
 };
 
 const FAQ = [
-  { q: "Is it free?", a: "Yes. Backtrack runs on free tiers (Google's Gemini AI, Supabase and Vercel). There is a daily limit on AI requests so it stays free for everyone." },
+  { q: "Is it free?", a: "Yes. WhyKnot runs on free tiers (Google's Gemini AI, Supabase and Vercel). There is a daily limit on AI requests so it stays free for everyone." },
   { q: "What happens to my notes?", a: "Your PDF is stored in a private folder only your account can read. The text is sent to Google's Gemini AI to build the map and the questions. Don't upload anything with personal details." },
   { q: "Can the AI be wrong?", a: "Yes. Lessons cite the page of your notes they come from so you can check. The diagnosis questions are multiple choice, marked against a fixed answer key the moment you pick." },
   { q: "Do I need an account?", a: "No. Start as a guest; add an email later in Settings if you want to keep your work across devices." },
-  { q: "How would I know it helps?", a: "Run a study. Students take a short quiz, use Backtrack, then take a matched quiz with different questions. Both are marked against an answer key, never by the AI, and every result is shown, including the ones where it didn't help." },
+  { q: "How would I know it helps?", a: "Run a study. Students take a short quiz, use WhyKnot, then take a matched quiz with different questions. Both are marked against an answer key, never by the AI, and every result is shown, including the ones where it didn't help." },
   { q: "Does it work in Hindi?", a: "Menus and speech input switch to Hindi in Settings. The AI answers in the language of your notes." },
 ];
 

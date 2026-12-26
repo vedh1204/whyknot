@@ -59,7 +59,7 @@ const startFree = (
   <div className="card flex flex-wrap items-center gap-x-6 gap-y-4 p-5 sm:p-6">
     <div className="min-w-52 flex-1">
       <p className="font-display text-2xl font-extrabold leading-tight tracking-[-0.03em]">Do this with your own notes</p>
-      <p className="mt-1 text-muted">Upload a PDF and Backtrack builds your map, then teaches the missing piece from your own pages. No sign-up needed.</p>
+      <p className="mt-1 text-muted">Upload a PDF and WhyKnot builds your map, then teaches the missing piece from your own pages. No sign-up needed.</p>
     </div>
     <Link href="/login" className="btn btn-primary">Start free</Link>
   </div>
@@ -86,7 +86,7 @@ export function TryDiagnosis({ intro, bar, footnote, topic }: { intro?: React.Re
         <Steps at={1} />
         <p className="max-w-2xl text-lg">
           {repeat
-            ? `The ${name(found.focus)} lesson again, with the same two checks: the demo has one lesson per concept. With your own notes, Backtrack writes a fresh one.`
+            ? `The ${name(found.focus)} lesson again, with the same two checks: the demo has one lesson per concept. With your own notes, WhyKnot writes a fresh one.`
             : `A short lesson on ${name(found.focus)}, then two quick checks. With your own notes, the lesson is written from your pages and cites them.`}
         </p>
         <LessonView

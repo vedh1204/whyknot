@@ -52,7 +52,7 @@ export function TestEditor({ pilotId, a, b, names, locked, instant }: { pilotId:
   if (!ta.length)
     return (
       <div className="grid gap-3">
-        <p className="text-muted">Backtrack drafts two matched 6-question quizzes from your map (same ideas, different questions). You can edit both before opening.</p>
+        <p className="text-muted">WhyKnot drafts two matched 6-question quizzes from your map (same ideas, different questions). You can edit both before opening.</p>
         <BackupChoice />
         <div className="flex flex-wrap gap-2">
           <button className="btn btn-primary" disabled={pending || locked} onClick={draft}>

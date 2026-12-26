@@ -37,7 +37,7 @@ export function AppShell({ children, userName }: { children: React.ReactNode; us
   return (
     <div className="mx-auto min-h-dvh max-w-[1440px]">
       <header className="flex items-center justify-between gap-6 px-5 pt-3 md:px-10 lg:pt-5">
-        <Link href="/app" className="inline-flex min-h-11 items-center" aria-label="Backtrack home">
+        <Link href="/app" className="inline-flex min-h-11 items-center" aria-label="WhyKnot home">
           <Wordmark />
         </Link>
         <nav aria-label={t("Main", "मुख्य")} className="mr-auto hidden items-center gap-1 lg:flex">

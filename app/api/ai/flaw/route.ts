@@ -22,7 +22,7 @@ type Fix = { id: string; text: string; misconceptionTag: string; misconception: 
  * (flaw_rounds is service-role only) and never sent to the browser until grading.
  */
 export async function POST(req: Request) {
-  const budget = aiBudget(req.signal, false, req.headers.get("x-backtrack-backup") === "yes");
+  const budget = aiBudget(req.signal, false, req.headers.get("x-whyknot-backup") === "yes");
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
   const parsed = Body.safeParse(await req.json().catch(() => null));

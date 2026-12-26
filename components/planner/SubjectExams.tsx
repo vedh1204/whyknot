@@ -13,7 +13,7 @@ export function SubjectExams({ subjectId, events, subjectName = "" }: { subjectI
   return (
     <div>
       {events.length === 0 ? (
-        <p className="text-muted">No exams or quizzes yet. Add one and Backtrack will count down to it.</p>
+        <p className="text-muted">No exams or quizzes yet. Add one and WhyKnot will count down to it.</p>
       ) : (
         <ul className="divide-y divide-line border-y border-line">
           {events.map((e) => (

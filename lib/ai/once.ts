@@ -41,7 +41,7 @@ export async function once<T>(key: string, work: () => Promise<T>): Promise<T> {
 }
 
 export function aiResponse(req: Request, user: string, data: unknown, run: (report: Report) => Promise<Response>) {
-  const key = operationKey(user, new URL(req.url).pathname, [data, req.headers.get("x-backtrack-backup") === "yes"]);
+  const key = operationKey(user, new URL(req.url).pathname, [data, req.headers.get("x-whyknot-backup") === "yes"]);
   return progressResponse(req, async report => {
     try {
       const result = await once(key, async () => {

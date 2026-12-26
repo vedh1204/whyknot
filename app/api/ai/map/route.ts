@@ -14,7 +14,7 @@ export const maxDuration = 300;
 const Body = z.object({ subjectId: z.uuid(), starter: z.boolean().default(false) });
 
 export async function POST(req: Request) {
-  const budget = aiBudget(req.signal, true, req.headers.get("x-backtrack-backup") === "yes");
+  const budget = aiBudget(req.signal, true, req.headers.get("x-whyknot-backup") === "yes");
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
   const parsed = Body.safeParse(await req.json().catch(() => null));

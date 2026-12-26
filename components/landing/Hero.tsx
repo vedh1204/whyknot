@@ -16,7 +16,7 @@ const STUCK: Record<string, Mastery> = { ...BEFORE, fractions: "gap" };
 const STATES = cardStates(demoGraph, STUCK);
 const nameOf = (id: string) => demoGraph.nodes.find((n) => n.id === id)?.name ?? id;
 
-/** The first screen: what Backtrack does, beside a real map doing it. */
+/** The first screen: what WhyKnot does, beside a real map doing it. */
 export function Hero() {
   const [picked, setPicked] = useState("fractions");
   const node = demoGraph.nodes.find((n) => n.id === picked)!;
@@ -41,9 +41,9 @@ export function Hero() {
           </nav>
         </header>
         <div className="flex flex-1 flex-col items-start justify-center py-8 lg:py-10">
-          <h1 className="text-[clamp(2.6rem,5vw,4.75rem)] font-extrabold leading-[0.96] tracking-[-0.045em]">Find the gap behind the gap.</h1>
+          <h1 className="text-[clamp(2.6rem,5vw,4.75rem)] font-extrabold leading-[0.96] tracking-[-0.045em]"><span className="block">Ask why.</span> Find the knot.</h1>
           <p className="mt-5 max-w-[42ch] text-lg leading-relaxed text-pretty">
-            Stuck on slope? The tear is often underneath, in fractions. Backtrack pins your notes up as a map, finds the card that tore, and teaches you that one first.
+            Stuck on slope? The knot is often further up the string, in fractions. WhyKnot pins your notes up as a map, follows the string to the card that tore, and teaches you that one first.
           </p>
           <div className="mt-7 flex flex-wrap gap-3">
             <Link href="/try" className="btn btn-primary min-h-14 px-7 text-lg">Try a live diagnosis</Link>

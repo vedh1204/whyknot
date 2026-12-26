@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /*
- * Backtrack is a blue wall with paper on it. The page is the wall; anything you read or fill in is a sheet of paper.
+ * WhyKnot is a blue wall with paper on it. The page is the wall; anything you read or fill in is a sheet of paper.
  * Card colours always mean the same thing: green understood, yellow shaky, white ready, brown blocked, torn coral a gap.
  * The 3D board draws with the same colours (components/board/looks.ts).
  */

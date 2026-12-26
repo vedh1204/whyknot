@@ -17,7 +17,7 @@ const Body = z.object({
 });
 
 export async function POST(req: Request) {
-  const budget = aiBudget(req.signal, false, req.headers.get("x-backtrack-backup") === "yes");
+  const budget = aiBudget(req.signal, false, req.headers.get("x-whyknot-backup") === "yes");
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
   const parsed = Body.safeParse(await req.json().catch(() => null));

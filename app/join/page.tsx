@@ -9,7 +9,7 @@ export default async function JoinPage({ searchParams }: { searchParams: Promise
   const { error } = await searchParams;
   return (
     <main id="main" className="mx-auto min-h-dvh max-w-[1440px]">
-      <header className="px-5 pt-5 md:px-10"><Link href="/" aria-label="Backtrack home" className="inline-flex min-h-11 items-center"><Wordmark /></Link></header>
+      <header className="px-5 pt-5 md:px-10"><Link href="/" aria-label="WhyKnot home" className="inline-flex min-h-11 items-center"><Wordmark /></Link></header>
       <div className="grid gap-8 px-5 py-10 md:px-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,480px)] lg:items-center lg:gap-16 lg:py-[12vh]">
         <div>
           <h1 className="max-w-[12ch] text-[clamp(2.6rem,5vw,4.75rem)] font-extrabold leading-[0.96] tracking-[-0.045em]">Join your class</h1>

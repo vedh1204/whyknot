@@ -203,9 +203,11 @@ export class BoardScene {
     const order = [...this.graph.nodes].sort((a, b) => at[a.id].y - at[b.id].y || at[a.id].x - at[b.id].x);
     order.forEach((n, i) => {
       const rnd = seeded(`${n.id}*`);
-      const side = rnd() > 0.5 ? 1 : -1;
-      const off = side * w * (0.12 + rnd() * 0.08);
       const centre = { x: at[n.id].x + PAD.x - this.size.w / 2, y: this.size.h / 2 - drop - at[n.id].y };
+      // A torn card's loose half slips away from its pin, so near an edge the pin goes on the outer half and nothing slips off the board.
+      const toss = rnd() > 0.5 ? 1 : -1;
+      const side = this.size.w / 2 - Math.abs(centre.x) < w * 0.75 ? Math.sign(centre.x) : toss;
+      const off = side * w * (0.12 + rnd() * 0.08);
       const home = { x: centre.x + off, y: centre.y + h / 2 - PIN_FROM_TOP };
       const group = new THREE.Group();
       const spin = new THREE.Group();

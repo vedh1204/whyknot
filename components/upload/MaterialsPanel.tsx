@@ -63,7 +63,7 @@ export function MaterialsPanel({ subjectId, materials, hasMap }: { subjectId: st
         setStatus(`Saving notes from ${file.name}…`);
         const r = await saveMaterial({ subjectId, filename: file.name, pages, storagePath });
         if (r.error) setError(r.error);
-        else if (r.truncated) notice = `Backtrack used the first part of ${file.name}.`;
+        else if (r.truncated) notice = `WhyKnot used the first part of ${file.name}.`;
       } catch {
         setError(`Couldn't read ${file.name}. Is it a normal (not password-protected) PDF?`);
       }

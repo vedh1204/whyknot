@@ -18,7 +18,7 @@ export default async function XRayPage({ searchParams }: { searchParams: Promise
     .filter((m) => !seen.has(m.label) && seen.add(m.label));
   return (
     <>
-      <PageHeader title="Mistake X-ray" sub="Photograph a question you got wrong. Backtrack finds the line where it broke, and the idea behind it." />
+      <PageHeader title="Mistake X-ray" sub="Photograph a question you got wrong. WhyKnot finds the line where it broke, and the idea behind it." />
       <div className="px-5 md:px-10 pb-12">
         <XRay maps={maps} defaultMapId={map ?? null} />
       </div>

@@ -3,7 +3,7 @@
 import { useState, useSyncExternalStore } from "react";
 
 type Prefs = { font?: "dyslexia"; motion?: "reduce"; scale?: string };
-const KEY = "backtrack.prefs";
+const KEY = "whyknot.prefs";
 const SIZES = [
   { v: "1", label: "Standard" },
   { v: "1.12", label: "Large" },

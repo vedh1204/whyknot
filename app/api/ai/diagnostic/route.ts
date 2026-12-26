@@ -17,7 +17,7 @@ export async function POST(req: Request) {
 
   return aiResponse(req, user.id, parsed.data, async (report) => {
     try {
-      const questions = await diagnosticFor({ ...parsed.data, userId: user.id, backup: req.headers.get("x-backtrack-backup") === "yes", signal: req.signal, report });
+      const questions = await diagnosticFor({ ...parsed.data, userId: user.id, backup: req.headers.get("x-whyknot-backup") === "yes", signal: req.signal, report });
       return questions ? NextResponse.json(questions) : NextResponse.json({ error: "Concept not found." }, { status: 404 });
     } catch (e) {
       const { body, status } = aiErrorResponse(e);

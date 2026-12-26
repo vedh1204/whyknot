@@ -36,7 +36,7 @@ export default function DevMore() {
           ]}
         />
       </div>
-      <PageHeader title="Mistake X-ray" sub="Photograph a question you got wrong. Backtrack finds the line where it broke, and the idea behind it." />
+      <PageHeader title="Mistake X-ray" sub="Photograph a question you got wrong. WhyKnot finds the line where it broke, and the idea behind it." />
       <div className="px-5 md:px-10"><XRay maps={[{ id: "m1", label: "Calculus" }]} defaultMapId="m1" /></div>
       <PageHeader title="Settings" />
       <div className="grid max-w-3xl gap-6 px-5 md:px-10"><AccountPanel isGuest email={null} /><AccessibilityPanel /><LanguagePanel /><DemoPanel /></div>

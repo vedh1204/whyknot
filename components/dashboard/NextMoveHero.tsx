@@ -52,7 +52,7 @@ export function copyFor(move: NextMove, name: (id: string) => string, mapId: str
       return {
         kicker: "First step",
         title: "Drop in your notes",
-        line: "A PDF or pasted text. Backtrack builds a map of how the ideas connect, then finds the one you're missing.",
+        line: "A PDF or pasted text. WhyKnot builds a map of how the ideas connect, then finds the one you're missing.",
         action: "Add a subject",
         href: "/app/subjects",
       };
@@ -107,7 +107,7 @@ export function NextMoveHero({ map, move, due = [], upcoming, subject }: {
             </Link>
           ) : upcoming ? (
             <>Next check: {upcoming.name}, <LocalDay iso={upcoming.iso} />.</>
-          ) : "Understand your first topic and Backtrack starts checking you still remember it."}
+          ) : "Understand your first topic and WhyKnot starts checking you still remember it."}
         </p>
       </div>
       <div className="min-w-0">

@@ -12,7 +12,7 @@ export default function SampleClassPage() {
   return (
     <main id="main" className="mx-auto min-h-dvh max-w-[1440px]">
       <header className="flex flex-wrap items-center justify-between gap-3 px-5 pt-5 md:px-10">
-        <Link href="/" aria-label="Backtrack home" className="inline-flex min-h-11 items-center"><Wordmark /></Link>
+        <Link href="/" aria-label="WhyKnot home" className="inline-flex min-h-11 items-center"><Wordmark /></Link>
         <Link href="/app/class" className="inline-flex min-h-11 items-center font-semibold underline-offset-4 hover:underline">Start your own class</Link>
       </header>
       <ClassView

@@ -31,7 +31,7 @@ export default async function SubjectsPage() {
           <div className="print-card mt-4 max-w-xl p-8">
             <h2 className="text-2xl font-extrabold">Start with one subject</h2>
             <p className="mt-2 text-muted">
-              Add the subject you&apos;re most worried about. Then drop in your notes and Backtrack finds the topics for you.
+              Add the subject you&apos;re most worried about. Then drop in your notes and WhyKnot finds the topics for you.
             </p>
           </div>
         ) : (

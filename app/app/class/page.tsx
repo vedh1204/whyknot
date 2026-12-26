@@ -23,7 +23,7 @@ export default async function ClassesPage() {
           <h2 id="new-h" className="mb-5 text-2xl font-extrabold">New class</h2>
           {choices.length ? <NewClassForm maps={choices} /> : (
             <>
-              <p>A class works from one of your maps. Add your notes first and Backtrack will build it.</p>
+              <p>A class works from one of your maps. Add your notes first and WhyKnot will build it.</p>
               <Link href="/app/subjects" className="btn btn-primary mt-5">Add a subject</Link>
             </>
           )}
@@ -46,7 +46,7 @@ export default async function ClassesPage() {
           )}
           <section className="sticky-note rotate-[.8deg] p-6" aria-labelledby="see-h">
             <h2 id="see-h" className="text-2xl font-extrabold">What you&apos;ll see</h2>
-            <p className="mt-3 leading-relaxed">Totals for the class, once three students have finished. Never who got what: students join without a name, and Backtrack doesn&apos;t show you one person&apos;s answers.</p>
+            <p className="mt-3 leading-relaxed">Totals for the class, once three students have finished. Never who got what: students join without a name, and WhyKnot doesn&apos;t show you one person&apos;s answers.</p>
             <Link href="/try/class" className="mt-3 inline-flex min-h-11 items-center font-bold underline underline-offset-4">See a made-up class</Link>
           </section>
         </div>

@@ -1,18 +1,10 @@
-<h1 align="center">
-  <a href="https://backtrack-theta.vercel.app/try">
-    <img src="docs/gallery/backtrack.gif" width="100%" alt="Backtrack — Find the gap behind the gap. The map traces slope back to fractions, then lights up the path to rate of change.">
-  </a>
-</h1>
+# WhyKnot
 
-<p align="center">
-  Backtrack turns your notes into a <strong>3D concept map</strong> and uses a few questions to find the skill to practise first.
-</p>
+**Ask why. Find the knot.**
 
-<p align="center">
-  <strong><a href="https://backtrack-theta.vercel.app/try">Try the five-minute demo</a></strong>
-  &nbsp; · &nbsp; <a href="https://backtrack-theta.vercel.app/login">Use your own notes</a>
-  &nbsp; · &nbsp; <a href="#run-locally">Run locally</a>
-</p>
+WhyKnot turns your notes into a **pinboard map** of what you need to know first, then uses a few questions to find the skill to practise first.
+
+WhyKnot grew out of [Backtrack](https://github.com/VedhSontha/Backtrack), built 15–18 December 2026. New since then: the paper pinboard map and a new look on every screen, class view, and one shared set of questions per class.
 
 ## Two students, one slope problem
 
@@ -23,30 +15,16 @@ Two students get it wrong for different reasons.
 - `8/6 = 4/3` — One student divides the run by the rise. They need to revisit **slope**.
 - `6/8 = 3/8` — The other sets up the slope correctly but halves only the numerator. They need to revisit **fractions**.
 
-Backtrack uses each answer and the student's confidence to choose the next question. Here's how the second student's session can play out.
+WhyKnot uses each answer and the student's confidence to choose the next question. Here's how the second student's session can play out.
 
-<table>
-  <tr>
-    <td width="50%" valign="top">
-      <a href="docs/gallery/04-root-cause.png"><img src="docs/gallery/04-root-cause.png" alt="Root Cause points to fractions and rules out reading graphs and rearranging equations."></a>
-      <br><strong>Diagnosis</strong><br>
-      The student simplifies only the top of the fraction.
-    </td>
-    <td width="50%" valign="top">
-      <a href="docs/gallery/06-fixed.png"><img src="docs/gallery/06-fixed.png" alt="The student passes both fraction checks and answers a fresh slope question correctly."></a>
-      <br><strong>Retest</strong><br>
-      After practising fractions, the student solves a new slope problem.
-    </td>
-  </tr>
-</table>
+1. **Diagnosis.** The student simplifies only the top of the fraction, so WhyKnot points to fractions and rules out reading graphs and rearranging equations.
+2. **Retest.** After practising fractions, the student solves a new slope problem.
 
-**[Try the slope question →](https://backtrack-theta.vercel.app/try?topic=slope)** &nbsp; No account or upload needed.
+To try it yourself, [run it locally](#run-locally) and open `/try?topic=slope`. No account or upload needed.
 
 ## Study with your own notes
 
-Upload a PDF or paste notes. Explore the connections in 3D or switch to a list. Select a concept to see its prerequisites and the topics that build on it.
-
-[![Backtrack's calculus map with Slope selected. Fractions is marked as a gap, while Reading graphs and Rearranging equations are understood.](docs/gallery/08-map.png)](docs/gallery/08-map.png)
+Upload a PDF or paste notes. Explore the connections on the pinboard or switch to a list. Select a concept to see its prerequisites and the topics that build on it.
 
 1. **Trace a mistake.** Choose **Why am I stuck on this?** to start a Root Cause diagnosis. If you already have a worked solution, **Mistake X-ray** can trace a photo of your work to the first step that went wrong.
 2. **Rebuild the missing skill.** Read a short lesson with a worked example and three checks. Follow the page references back to your PDF to verify the explanation.
@@ -61,7 +39,7 @@ Open **Class**, choose one of your maps and share the six-character code. Studen
 
 ### Run a classroom pilot
 
-Create a pilot, review the two quizzes, and share the join code. Participants join as anonymous guests, give consent, take quiz A, study with Backtrack, then take quiz B and rate the diagnosis. The results page shows which scores improved, stayed the same, or fell. The second quiz measures performance immediately after the session. Longer-term retention needs a later check.
+Create a pilot, review the two quizzes, and share the join code. Participants join as anonymous guests, give consent, take quiz A, study with WhyKnot, then take quiz B and rate the diagnosis. The results page shows which scores improved, stayed the same, or fell. The second quiz measures performance immediately after the session. Longer-term retention needs a later check.
 
 ## Run locally
 
@@ -99,7 +77,7 @@ Restart `npm run dev`, open [localhost:3000/login](http://localhost:3000/login),
 
 ## How it works
 
-Backtrack uses Next.js 16 App Router, React 19, TypeScript and Tailwind CSS 4. Vercel hosts the app. Supabase provides authentication, Postgres and private file storage.
+WhyKnot uses Next.js 16 App Router, React 19, TypeScript and Tailwind CSS 4. Vercel hosts the app. Supabase provides authentication, Postgres and private file storage.
 
 | Area | Implementation |
 | --- | --- |
@@ -110,7 +88,7 @@ Backtrack uses Next.js 16 App Router, React 19, TypeScript and Tailwind CSS 4. V
 
 ### Data and privacy
 
-Supabase stores PDFs in a private bucket and uses row-level security to restrict access. Backtrack sends relevant note text to Gemini for generation. An optional OpenRouter backup requires `OPENROUTER_API_KEY` and user opt-in. Class and pilot copies include extracted text, so check the notes for personal details before sharing a code.
+Supabase stores PDFs in a private bucket and uses row-level security to restrict access. WhyKnot sends relevant note text to Gemini for generation. An optional OpenRouter backup requires `OPENROUTER_API_KEY` and user opt-in. Class and pilot copies include extracted text, so check the notes for personal details before sharing a code.
 
 ### Development checks
 
@@ -123,4 +101,4 @@ Supabase stores PDFs in a private bucket and uses row-level security to restrict
 
 ---
 
-Built for the **AI in Education** track at **Ryze Hacks 2026**. Claude Code assisted the team with implementation and testing.
+Claude Code assisted with implementation and testing.

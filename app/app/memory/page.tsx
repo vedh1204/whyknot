@@ -25,7 +25,7 @@ export default async function MemoryPage() {
 
   return (
     <>
-      <PageHeader title="Memory" sub="What Backtrack has learned about how you think. It uses this to aim questions at your real mix-ups. You can delete any of it." />
+      <PageHeader title="Memory" sub="What WhyKnot has learned about how you think. It uses this to aim questions at your real mix-ups. You can delete any of it." />
       <div className="px-5 md:px-10 pb-12 grid gap-5 max-w-4xl">
         {rows.length === 0 ? (
           <p className="max-w-[52ch] text-lg">Nothing yet. Answer a few questions on a topic you&apos;re stuck on and your mix-ups will be listed here.</p>

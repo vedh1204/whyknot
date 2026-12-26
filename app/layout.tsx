@@ -10,15 +10,15 @@ import "./globals.css";
 import { LangProvider } from "@/components/providers/LangProvider";
 
 export const metadata: Metadata = {
-  title: { default: "Backtrack: find the gap behind the gap", template: "%s · Backtrack" },
+  title: { default: "WhyKnot: ask why, find the knot", template: "%s · WhyKnot" },
   description:
-    "Drop in your notes and Backtrack turns them into a 3D map of what you need to know first, then finds the real gap behind what you're stuck on.",
+    "Drop in your notes and WhyKnot turns them into a 3D map of what you need to know first, then finds the real gap behind what you're stuck on.",
 };
 
 export const viewport: Viewport = { themeColor: "#6fa8f0" };
 
 // Runs before paint, so saved reading preferences never flash.
-const prePaint = `try{var d=document.documentElement;var p=JSON.parse(localStorage.getItem('backtrack.prefs')||'{}');if(p.font)d.dataset.font=p.font;if(p.motion)d.dataset.motion=p.motion;if(p.scale)d.style.setProperty('--text-scale',p.scale);}catch(e){}`;
+const prePaint = `try{var d=document.documentElement;var p=JSON.parse(localStorage.getItem('whyknot.prefs')||'{}');if(p.font)d.dataset.font=p.font;if(p.motion)d.dataset.motion=p.motion;if(p.scale)d.style.setProperty('--text-scale',p.scale);}catch(e){}`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
