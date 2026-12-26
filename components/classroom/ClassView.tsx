@@ -33,7 +33,7 @@ function inWords(t: Tally | undefined, finished: number): string {
   if (!t) return "Nobody was asked about this one.";
   const asked = t.gap + t.shaky + t.understood;
   const said = [t.gap && `${t.gap} ${t.gap === 1 ? "has" : "have"} a gap`, t.shaky && `${t.shaky} ${t.shaky === 1 ? "is" : "are"} shaky`, t.understood && `${t.understood} understood it`].filter(Boolean);
-  return `${said.join(", ")}.${finished > asked ? ` ${finished - asked} weren't asked.` : ""}`;
+  return `${said.join(", ")}.${finished > asked ? ` ${finished - asked} ${finished - asked === 1 ? "wasn't" : "weren't"} asked.` : ""}`;
 }
 
 /** What a class has in common: the gap to teach first, the class as one map, and every topic in numbers. */

@@ -277,6 +277,8 @@ export class BoardScene {
   setPower(next: Record<string, CardState>, steps: Record<string, number> = {}, delay = 0): void {
     this.power = next;
     if (!this.cards.size) return;
+    // The words are right straight away. The cards may turn later, or not until the board is on screen.
+    for (const c of this.cards.values()) this.name(c, next[c.id] ?? "open");
     // Anything still on its way from an earlier change lands first.
     this.events.forEach((e) => e.run());
     this.events = [];
@@ -301,9 +303,12 @@ export class BoardScene {
     this.play();
   }
 
+  /** What a screen reader hears for a card. */
+  private name(c: Card, state: CardState) {
+    c.button.textContent = `${this.graph.nodes.find((n) => n.id === c.id)!.name}: ${this.opts.words[state]}`;
+  }
+
   private setCard(c: Card, state: CardState, instant = false) {
-    const name = this.graph.nodes.find((n) => n.id === c.id)!.name;
-    c.button.textContent = `${name}: ${this.opts.words[state]}`;
     const changed = c.state !== state || c.shown === null;
     if (state === "broken") c.torn = true;
     c.state = state;
