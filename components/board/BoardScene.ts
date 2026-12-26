@@ -277,11 +277,11 @@ export class BoardScene {
   setPower(next: Record<string, CardState>, steps: Record<string, number> = {}, delay = 0): void {
     this.power = next;
     if (!this.cards.size) return;
-    // The words are right straight away. The cards may turn later, or not until the board is on screen.
-    for (const c of this.cards.values()) this.name(c, next[c.id] ?? "open");
     // Anything still on its way from an earlier change lands first.
     this.events.forEach((e) => e.run());
     this.events = [];
+    // The words are right straight away. The cards may turn later, or not until the board is on screen.
+    for (const c of this.cards.values()) this.name(c, next[c.id] ?? "open");
     if (this.opts.reduce || !Object.keys(steps).length) return this.apply(this.opts.reduce);
     const start = performance.now() + delay;
     for (const c of this.cards.values()) {
@@ -309,6 +309,7 @@ export class BoardScene {
   }
 
   private setCard(c: Card, state: CardState, instant = false) {
+    this.name(c, state);
     const changed = c.state !== state || c.shown === null;
     if (state === "broken") c.torn = true;
     c.state = state;
