@@ -77,7 +77,7 @@ describe("Gemini response integrity", () => {
   });
 
   it("requires one or two flaws with actual corrections and preserves step positions", () => {
-    const step = { text: "x+2=5", flawed: false, fix: "", misconception: "", misconceptionTag: "" };
+    const step = { text: "x+2=5", check: "", flawed: false, fix: "", misconception: "", misconceptionTag: "" };
     const flaw = { ...step, text: "x=5+2", fix: "x=5-2", misconception: "Wrong sign", flawed: true };
     const test = (...steps: typeof step[]) => FlawSchema.safeParse({ problem: "Solve", steps }).success;
     expect(test(step, flaw, step, step)).toBe(true);
@@ -85,6 +85,20 @@ describe("Gemini response integrity", () => {
     expect(test(step, flaw, flaw, flaw)).toBe(false);
     expect(test(step, { ...flaw, fix: "" }, step, step)).toBe(false);
     expect(test(...Array(8).fill(step), flaw)).toBe(false);
+  });
+
+  it("rejects a puzzle whose \"correct\" steps or fixes contain a wrong calculation", () => {
+    const right = (text: string) => ({ text, check: "", flawed: false, fix: "", misconception: "", misconceptionTag: "" });
+    const planted = { text: "Add tops and bottoms: 1/2 + 1/3 = 2/5.", check: "", flawed: true, fix: "1/2 + 1/3 = 5/6", misconception: "Adds tops and bottoms", misconceptionTag: "add-across" };
+    const puzzle = (last: string, fix = planted.fix) => FlawSchema.safeParse({
+      problem: "(1/2) + (1/3) + ((2/3) / (4/5))",
+      steps: [right("Start with 1/2 + 1/3."), { ...planted, fix }, right("(2/3) * (5/4) = 10/12 = 5/6"), right(last)],
+    });
+    expect(puzzle("Add the two parts: 2/5 + 5/6 = 37/30.").success).toBe(true);
+    const bad = puzzle("Add the two parts: 2/5 + 5/6 = 7/11.");
+    expect(bad.success).toBe(false);
+    expect(bad.error?.issues[0].path).toEqual(["steps", 3, "text"]);
+    expect(puzzle("Add the two parts: 2/5 + 5/6 = 37/30.", "1/2 + 1/3 = 4/6").error?.issues[0].path).toEqual(["steps", 1, "fix"]);
   });
 
   it("does not turn an invalid X-Ray index into an all-correct verdict", () => {

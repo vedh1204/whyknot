@@ -111,7 +111,7 @@ The most useful thing AI does here isn't answering questions. It's writing *wron
 
 ## What's next
 
-I haven't measured whether WhyKnot improves results yet, so I'm not claiming it does. Ten students tried the earlier version, Backtrack, but not in a scored study. Next I want to run the built-in before-and-after quiz with a real class, compare the diagnoses with a teacher's, and let teachers correct a map. AI can also still make mistakes in the content it writes, so a check on generated puzzles comes first.
+I haven't measured whether WhyKnot improves results yet, so I'm not claiming it does. Ten students tried the earlier version, Backtrack, but not in a scored study. Next I want to run the built-in before-and-after quiz with a real class, compare the diagnoses with a teacher's, and let teachers correct a map. AI can also still make mistakes in the content it writes. WhyKnot now checks the plain-number sums in every "Spot the mistake" puzzle before showing it, and next I want to check algebra the same way.
 
 ## Tools and credits
 

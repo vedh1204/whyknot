@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { sanitizeGraph } from "@/lib/graph/dag";
+import { hasFalseSum } from "@/lib/arithmetic";
 
 // These checks run on fresh and cached responses. Leave the original maths, names and answers intact.
 const text = (max: number) => z.string().max(max).refine((s) => s.trim().length > 0, "Provide non-empty text.");
@@ -129,7 +130,8 @@ export const FlawSchema = z.object({
     .array(
       z.object({
         text: text(300),
-        flawed: z.boolean(),
+        check: z.string().max(300).describe("work this step out again from the step before it, then say whether the step is right"),
+        flawed: z.boolean().describe("true for every step whose own working is wrong, including a slip that repeats an earlier one"),
         misconceptionTag: z.string().max(40).describe("empty for a correct step"),
         misconception: z.string().max(200).describe("the mistaken belief behind a flawed step; empty for a correct step"),
         fix: z.string().max(300).describe("the corrected step; empty for a correct step"),
@@ -140,7 +142,12 @@ export const FlawSchema = z.object({
     .refine((steps) => {
       const mistakes = steps.filter((s) => s.flawed);
       return mistakes.length >= 1 && mistakes.length <= 2 && mistakes.every((s) => s.fix.trim() && s.misconception.trim() && s.fix.trim() !== s.text.trim());
-    }, "Plant one or two mistakes. For each give the misconception and a corrected step different from the original."),
+    }, "Plant one or two mistakes. For each give the misconception and a corrected step different from the original.")
+    // The student is told every unmarked step is right, so a wrong sum in one makes the answer key wrong.
+    .superRefine((steps, ctx) => steps.forEach((s, i) => {
+      if (!hasFalseSum(s.flawed ? s.fix : s.text)) return;
+      ctx.addIssue({ code: "custom", path: [i, s.flawed ? "fix" : "text"], message: "This contains a wrong calculation but is presented as correct. Work it out again. Only the planted mistakes may be wrong." });
+    })),
 });
 
 export const XraySchema = z.object({
