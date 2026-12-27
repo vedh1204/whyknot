@@ -4,7 +4,13 @@
 
 WhyKnot turns your notes into a **pinboard map** of what you need to know first, then uses a few questions to find the skill to practise first.
 
-WhyKnot grew out of [Backtrack](https://github.com/VedhSontha/Backtrack), built 15–18 December 2026. New since then: the paper pinboard map and a new look on every screen, class view, and one shared set of questions per class.
+**[Open the app](https://whyknot-app.vercel.app)** · **[Try the slope demo](https://whyknot-app.vercel.app/try?topic=slope)** (no account) · **[Watch the 2-minute video](https://youtu.be/jodvUz_gTTY)**
+
+![The WhyKnot diagnosis: a wrong slope answer traced back to fractions, with the torn cards on the pinboard](docs/gallery/03-gap.jpg)
+
+WhyKnot grew out of [Backtrack](https://github.com/VedhSontha/Backtrack), built 15–18 December 2026.
+
+**New during ForgeHacks (23–26 December):** the paper pinboard map, a new look on every screen, class view, one shared set of questions per class, and the new name.
 
 ## Two students, one slope problem
 
@@ -20,7 +26,7 @@ WhyKnot uses each answer and the student's confidence to choose the next questio
 1. **Diagnosis.** The student simplifies only the top of the fraction, so WhyKnot points to fractions and rules out reading graphs and rearranging equations.
 2. **Retest.** After practising fractions, the student solves a new slope problem.
 
-To try it yourself, [run it locally](#run-locally) and open `/try?topic=slope`. No account or upload needed.
+To try it yourself, open the [slope demo](https://whyknot-app.vercel.app/try?topic=slope). No account or upload needed.
 
 ## Study with your own notes
 
@@ -35,7 +41,9 @@ Upload a PDF or paste notes. Explore the connections on the pinboard or switch t
 
 Open **Class**, choose one of your maps and share the six-character code. Students enter it at `/join`, without a name or email, and each runs a diagnosis on the topic they're stuck on. You see how many are held up at the same foundation, the class as one map, and totals for every topic. Results appear once three students have finished. The server never sends one student's result to the teacher's browser, and the [database rules](supabase/migrations/0003_classes.sql) block reading it directly. The class shares one set of questions per topic, written from the teacher's notes, so a full class doesn't use up the free AI limit on questions.
 
-[See a made-up class](http://localhost:3000/try/class) without an account.
+[See a made-up class](https://whyknot-app.vercel.app/try/class) without an account.
+
+![Class view for a made-up class of 28: 9 are held up at fractions](docs/gallery/07-class.jpg)
 
 ### Run a classroom pilot
 
@@ -78,6 +86,8 @@ Restart `npm run dev`, open [localhost:3000/login](http://localhost:3000/login),
 ## How it works
 
 WhyKnot uses Next.js 16 App Router, React 19, TypeScript and Tailwind CSS 4. Vercel hosts the app. Supabase provides authentication, Postgres and private file storage.
+
+![How it works: notes go into WhyKnot, Gemini writes the content with fallback models, a format check runs on every reply, and Supabase stores the results](docs/gallery/09-how-it-works.jpg)
 
 | Area | Implementation |
 | --- | --- |

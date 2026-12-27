@@ -1,5 +1,7 @@
 # WhyKnot design system
 
+> The colours below describe the earlier Backtrack look. WhyKnot now uses a blue wall with torn paper cards; `app/globals.css` holds the current values.
+
 Read this before changing any screen. WhyKnot is a calm field notebook for students: beige paper, near-black ink, mint for the one action on a screen, indigo for emphasis. It should look hand-made and quiet, never like a generic AI-built app. Values here match `app/globals.css`; if they ever differ, the code wins and this file gets fixed.
 
 ## Colour

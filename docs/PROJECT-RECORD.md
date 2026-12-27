@@ -1,5 +1,7 @@
 # Backtrack: the complete project record and handoff
 
+> This is the record of **Backtrack**, the project WhyKnot grew out of, as it stood on 16 December 2026. For WhyKnot itself, read the [README](../README.md).
+
 > **One line:** Backtrack turns a student's own notes into a 3D map of how the ideas depend on each other, then finds the *missing foundation* behind the topic they're stuck on, teaches it, checks it, and keeps checking it over the following days.
 >
 > **Tagline:** Find the gap behind the gap.
